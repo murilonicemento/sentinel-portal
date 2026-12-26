@@ -142,13 +142,13 @@ export function MapPage() {
             />
           </Suspense>
           {showRegions && (
-            <div className="absolute bottom-8 left-2 rounded-md bg-white/90 p-2 text-xs shadow">
+            <div className="absolute bottom-8 left-2 rounded-md bg-surface/90 p-2 text-xs shadow">
               <p className="mb-1 font-medium">Alertas disparados na região</p>
               <ul className="flex gap-2">
                 {REGION_RAMP.map((s) => (
                   <li key={s.label} className="flex items-center gap-1">
                     <span
-                      className="inline-block size-3 rounded-sm border border-slate-400"
+                      className="inline-block size-3 rounded-sm border border-slate-400 dark:border-slate-500"
                       style={{ background: s.color }}
                       aria-hidden
                     />

@@ -21,7 +21,10 @@ const columns: ColumnDef<DeliveryAttempt, unknown>[] = [
     cell: ({ row }) =>
       row.original.errorMessage ? (
         // Mensagem de um provedor externo: só texto.
-        <span className="line-clamp-2 max-w-xs text-xs text-red-800" title={row.original.errorMessage}>
+        <span
+          className="line-clamp-2 max-w-xs text-xs text-red-800 dark:text-red-300"
+          title={row.original.errorMessage}
+        >
           {row.original.errorMessage}
         </span>
       ) : (

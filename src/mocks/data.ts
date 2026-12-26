@@ -374,7 +374,8 @@ const EVENT_KINDS = [
 
 const activeTenants = tenants.filter((t) => t.status === "Active" || t.status === "Suspended");
 
-export const detectedEvents: DetectedEvent[] = Array.from({ length: 160 }, (_, i) => {
+const EVENT_COUNT = 480;
+export const detectedEvents: DetectedEvent[] = Array.from({ length: EVENT_COUNT }, (_, i) => {
   const tenant = pick(activeTenants);
   const region = regions.find((r) => r.regionCode === tenant.region)!;
   const kind = pick(EVENT_KINDS);
@@ -387,8 +388,8 @@ export const detectedEvents: DetectedEvent[] = Array.from({ length: 160 }, (_, i
     intensity: round(between(kind.min, kind.max)),
     latitude: round(region.centerLatitude! + between(-0.12, 0.12), 4),
     longitude: round(region.centerLongitude! + between(-0.14, 0.14), 4),
-    // Mais denso nas últimas horas.
-    collectedAt: minutesAgo(Math.round(i * i * 0.55 + rand() * 20)),
+    // 30 dias, mais denso nas últimas horas (uns 60 eventos nas últimas 24 h).
+    collectedAt: minutesAgo(Math.round((i / (EVENT_COUNT - 1)) ** 1.7 * 30 * 1440 + rand() * 30)),
   };
 }).sort((a, b) => b.collectedAt.localeCompare(a.collectedAt) || b.eventId.localeCompare(a.eventId));
 
@@ -429,11 +430,11 @@ export const geospatialEvents: GeospatialEvent[] = [
 const RISK_TYPES = ["Flood", "Landslide", "Earthquake", "Wildfire"] as const;
 const SOURCES = ["Sensor", "Satellite", "MachineLearning", "ExternalApi"] as const;
 
-export const alertWindows: AlertWindow[] = Array.from({ length: 42 }, (_, i) => {
+export const alertWindows: AlertWindow[] = Array.from({ length: 80 }, (_, i) => {
   const platformWide = i % 9 === 4;
   const tenant = pick(activeTenants);
   const region = platformWide ? pick(regions).regionCode! : tenant.region;
-  const openedMs = NOW - (i < 8 ? i * 25 + 5 : i * 190 + rand() * 120) * 60_000;
+  const openedMs = NOW - (i < 8 ? i * 25 + 5 : i * 530 + rand() * 240) * 60_000;
   const status =
     i < 6 ? "Triggered" : i < 11 ? "Open" : pick(["Closed", "Expired", "Closed", "Triggered"] as const);
   const triggered = status === "Triggered" || (status === "Closed" && rand() > 0.3);

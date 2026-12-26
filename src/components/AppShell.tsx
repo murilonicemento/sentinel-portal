@@ -6,6 +6,7 @@ import {
   Bell,
   BookOpen,
   Building2,
+  ChartArea,
   ExternalLink,
   Gauge,
   LogOut,
@@ -20,11 +21,13 @@ import {
 import { useState, type ReactNode } from "react";
 import { config } from "@/config";
 import { decodeAccessToken, writeRoles } from "@/auth/claims";
+import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/cn";
 
 const nav = [
   { to: "/", label: "Visão geral", icon: Gauge, exact: true },
+  { to: "/analytics", label: "Painel analítico", icon: ChartArea },
   { to: "/tenants", label: "Tenants", icon: Building2 },
   { to: "/plans", label: "Planos", icon: Tags },
   { to: "/events", label: "Eventos detectados", icon: Activity },
@@ -114,6 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="sr-only">(abre em nova aba)</span>
             </a>
           )}
+          <ThemeToggle />
           <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
           <span className="text-sm font-medium" data-testid="username">
             {username}
@@ -125,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {extraRoles.length > 0 && (
           <div
             role="note"
-            className="flex items-start gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 md:px-6"
+            className="flex items-start gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200 md:px-6"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>

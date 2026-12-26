@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 const field =
-  "h-9 w-full rounded-md border border-input bg-surface px-3 text-sm shadow-xs placeholder:text-muted-foreground disabled:opacity-50 aria-invalid:border-red-600";
+  "h-9 w-full rounded-md border border-input bg-surface px-3 text-sm shadow-xs placeholder:text-muted-foreground disabled:opacity-50 aria-invalid:border-red-600 dark:aria-invalid:border-red-400";
 
 export const Input = ({ className, ...p }: ComponentProps<"input">) => (
   <input className={cn(field, className)} {...p} />
@@ -35,7 +35,7 @@ export function Field({
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error?.map((e) => (
-        <p key={e} className="text-xs text-red-700" role="alert">
+        <p key={e} className="text-xs text-red-700 dark:text-red-300" role="alert">
           {e}
         </p>
       ))}

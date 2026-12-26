@@ -6,6 +6,7 @@ import { useAlertWindows, type AlertWindow } from "@/api/alerts";
 import { useDetectedEvents, useEventStatistics, type DetectedEvent } from "@/api/ingestion";
 import { MAX_QUOTA_TENANTS, useAllTenants, useQuotas, useTenantCountsByStatus } from "@/api/tenantsBilling";
 import { LONG_STALE_TIME } from "@/api/queryClient";
+import { CountBarChart } from "@/components/charts";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
 import { PageHeader } from "@/components/PageHeader";
@@ -21,10 +22,18 @@ import { QuotaBar } from "@/features/tenants/QuotaBar";
 export function OverviewPage() {
   return (
     <>
-      <PageHeader title="Visão geral" description="O estado da plataforma, de todos os tenants." />
+      <PageHeader
+        title="Visão geral"
+        description="O estado da plataforma, de todos os tenants."
+        actions={
+          <Link to="/analytics" className="text-sm text-primary hover:underline">
+            Abrir o painel analítico
+          </Link>
+        }
+      />
       <div className="space-y-6">
         <TenantCounts />
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
           <TriggeredAlerts />
           <EventsLast24h />
         </div>
@@ -132,7 +141,6 @@ function EventsLast24h() {
   });
   const q = useEventStatistics(range.from, range.to);
   const byType = Object.entries(q.data?.totalByType ?? {}).sort((a, b) => b[1] - a[1]);
-  const max = byType[0]?.[1] ?? 0;
   return (
     <Card>
       <CardHeader>
@@ -169,20 +177,15 @@ function EventsLast24h() {
             </div>
             {q.data && byType.length === 0 && <EmptyState message="Nenhum evento nas últimas 24 horas." />}
             {byType.length > 0 && (
-              <ul className="mt-4 space-y-2" aria-label="Eventos por tipo">
-                {byType.map(([type, count]) => (
-                  <li key={type} className="grid grid-cols-[8rem_1fr_4rem] items-center gap-3 text-sm">
-                    <span className="truncate">{type}</span>
-                    <span className="h-2 rounded-full bg-muted">
-                      <span
-                        className="block h-2 rounded-full bg-series-1"
-                        style={{ width: `${max ? Math.max((count / max) * 100, 2) : 0}%` }}
-                      />
-                    </span>
-                    <span className="text-right tabular-nums">{formatNumber(count)}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-4">
+                <CountBarChart
+                  data={byType.map(([key, count]) => ({ key, count }))}
+                  label="Eventos por tipo"
+                  keyLabel="Tipo"
+                  valueLabel="Eventos"
+                  categoryWidth={96}
+                />
+              </div>
             )}
           </>
         )}

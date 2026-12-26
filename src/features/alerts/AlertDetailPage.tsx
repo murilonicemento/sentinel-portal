@@ -242,7 +242,9 @@ function Timeline({ window: w }: { window: AlertWindow }) {
         <li
           key={s.label}
           className="relative border-t-2 pt-2 text-sm"
-          style={{ borderColor: (s.at && !s.future) || s.note ? "#0f766e" : "#e2e5e9" }}
+          style={{
+            borderColor: (s.at && !s.future) || s.note ? "var(--color-primary)" : "var(--color-border)",
+          }}
         >
           <p className={cn("font-medium", !s.at && !s.note && "text-muted-foreground")}>{s.label}</p>
           <p className="text-xs text-muted-foreground">

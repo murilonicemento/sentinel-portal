@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { GeospatialEvent } from "@/api/geospatial";
 import type { Region } from "@/api/riskCatalog";
 import { regionRing } from "@/components/map/regionRing";
-import { DEFAULT_VIEW, OSM_STYLE } from "@/components/map/style";
+import { DEFAULT_VIEW, mapStyleFor } from "@/components/map/style";
+import { useTheme } from "@/components/ThemeToggle";
 import { formatDateTime } from "@/lib/format";
 import { circlePolygon, type LatLon } from "@/lib/geo";
 
@@ -32,6 +33,7 @@ export interface MapViewProps {
 const asRing = (pts: LatLon[]) => pts.map((p) => [p.longitude, p.latitude] as [number, number]);
 
 export default function MapView(props: MapViewProps) {
+  const theme = useTheme();
   const {
     regions,
     triggeredByRegion,
@@ -108,7 +110,7 @@ export default function MapView(props: MapViewProps) {
   return (
     <Map
       ref={mapRef}
-      mapStyle={OSM_STYLE}
+      mapStyle={mapStyleFor(theme)}
       initialViewState={initialView ?? DEFAULT_VIEW}
       style={{ width: "100%", height: "100%" }}
       cursor={mode === "inspect" ? "pointer" : "crosshair"}
@@ -152,7 +154,7 @@ export default function MapView(props: MapViewProps) {
               anchor="center"
               style={{ pointerEvents: "none" }}
             >
-              <span className="rounded bg-white/85 px-1 text-[11px] font-medium text-foreground shadow-sm">
+              <span className="rounded bg-surface/85 px-1 text-[11px] font-medium text-foreground shadow-sm">
                 {r.regionCode}
               </span>
             </Marker>

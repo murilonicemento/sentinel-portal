@@ -22,6 +22,7 @@ import {
   riskEvaluationsSearch,
   tenantDetailSearch,
   tenantsSearch,
+  analyticsSearch,
 } from "./search";
 
 function PendingRoute() {
@@ -65,6 +66,11 @@ const routes = [
   createRoute({
     ...r("/"),
     component: lazyRouteComponent(() => import("@/features/overview/OverviewPage"), "OverviewPage"),
+  }),
+  createRoute({
+    ...r("/analytics"),
+    validateSearch: analyticsSearch,
+    component: lazyRouteComponent(() => import("@/features/analytics/AnalyticsPage"), "AnalyticsPage"),
   }),
   createRoute({
     ...r("/tenants"),
