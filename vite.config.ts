@@ -3,9 +3,11 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { sentinelMockPlugin } from "./mocks/vitePlugin";
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+export default defineConfig(({ mode }) => ({
+  // `vite --mode mock` (pnpm dev:mock): Keycloak falso e o service worker do MSW. Nunca no build.
+  plugins: [react(), tailwindcss(), ...(mode === "mock" ? [sentinelMockPlugin()] : [])],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
@@ -38,4 +40,4 @@ export default defineConfig({
       VITE_GRAFANA_URL: "http://localhost:3000",
     },
   },
-});
+}));

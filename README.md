@@ -32,6 +32,27 @@ shadcn/ui · Recharts · MapLibre GL · oidc-client-ts · openapi-fetch · Vites
 
 Nenhuma variável `VITE_*` pode conter segredo: tudo vai para o navegador. A aplicação não abre se faltar alguma.
 
+## Testar sem o backend: `pnpm dev:mock`
+
+```bash
+pnpm dev:mock       # http://localhost:5173
+```
+
+Sobe o portal com uma API falsa e um Keycloak falso, sem o compose:
+
+- **Login:** o fluxo OIDC real (PKCE, callback, volta para a página de origem, renovação pelo refresh token a cada
+  5 minutos e logout) roda contra um Keycloak falso (`mocks/vitePlugin.ts`). A tela de login deixa escolher o
+  perfil: só `Platform.Read`, com papéis de escrita (mostra o aviso) ou sem `Platform.Read` (cai em
+  `/unauthorized`).
+- **API:** o MSW responde todas as rotas de leitura do `/gateway/v1` com dados determinísticos e horários relativos
+  a agora (`src/mocks/`). A API falsa aplica as regras do backend: paginação de 1 a 50, `region` ou `status` nos
+  alertas, `X-Tenant-Id` e no máximo 90 dias na auditoria, validação das buscas geográficas e 403 em qualquer
+  escrita.
+- **Cenários:** escolha na tela de login ou no seletor do canto da tela. São quatro: normal; lento (1,5 a 3 s por
+  resposta); instável (500 e 429 aleatórios, para ver os erros, o `traceId` e a repetição); e vazio (nenhum dado).
+
+O modo só existe em `vite --mode mock`. O `pnpm build` não leva nada dele para o `dist/`.
+
 ## Scripts
 
 | Comando               | O que faz                                                                   |

@@ -174,6 +174,7 @@ export function AlertDetailPage() {
                       </h3>
                       <DeliveryAttemptsTable
                         eventId={eventId}
+                        showTenant={false}
                         emptyMessage="Nenhuma tentativa de entrega neste nível."
                       />
                     </section>

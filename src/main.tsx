@@ -9,6 +9,10 @@ const root = createRoot(document.getElementById("root")!);
  * uma mensagem clara em vez de uma tela em branco quando falta alguma.
  */
 async function start() {
+  // `pnpm dev:mock`: API falsa no navegador. Fora do modo mock (e no build) este bloco some.
+  if (import.meta.env.DEV && import.meta.env.MODE === "mock") {
+    await (await import("./mocks/browser")).startMocks();
+  }
   let App: typeof import("./App").App;
   try {
     ({ App } = await import("./App"));

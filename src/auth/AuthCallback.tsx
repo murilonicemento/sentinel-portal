@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { Navigate } from "@tanstack/react-router";
 import { redirectToLogin } from "./oidc";
@@ -9,6 +10,8 @@ import { FullPageMessage } from "@/components/FullPageMessage";
  */
 export function AuthCallback() {
   const auth = useAuth();
+  // Lido na primeira renderização: o AuthProvider limpa o code da URL antes de navegar para a origem.
+  const [openedWithCode] = useState(() => new URLSearchParams(window.location.search).has("code"));
 
   if (auth.error) {
     return (
@@ -19,8 +22,9 @@ export function AuthCallback() {
       />
     );
   }
-  // Callback aberto sem code (ex.: botão voltar) com sessão válida: vai para o início.
-  if (!auth.isLoading && auth.isAuthenticated && !window.location.search.includes("code=")) {
+  // Callback aberto sem code (ex.: botão voltar) com sessão válida: vai para o início. Com code,
+  // quem navega é o onSigninCallback (App.tsx), para a página de origem.
+  if (!openedWithCode && !auth.isLoading && auth.isAuthenticated) {
     return <Navigate to="/" replace />;
   }
   return <FullPageMessage title="Concluindo o login…" loading />;

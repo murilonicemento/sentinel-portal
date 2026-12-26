@@ -22,9 +22,20 @@ export interface SigninState {
 export const currentLocation = () =>
   `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
-/** Leva ao Keycloak e volta para a URL atual depois do login. */
+let redirecting: Promise<void> | null = null;
+
+/**
+ * Leva ao Keycloak e volta para a URL atual depois do login. Uma vez só: o StrictMode roda efeitos
+ * em dobro e várias requisições podem receber 401 juntas, e cada chamada gravaria um state novo.
+ */
 export function redirectToLogin(returnTo: string = currentLocation()) {
-  return userManager.signinRedirect({ state: { returnTo } satisfies SigninState });
+  redirecting ??= userManager
+    .signinRedirect({ state: { returnTo } satisfies SigninState })
+    .catch((error: unknown) => {
+      redirecting = null;
+      throw error;
+    });
+  return redirecting;
 }
 
 /** Aceita só caminhos da própria origem, para não virar um redirecionamento aberto. */

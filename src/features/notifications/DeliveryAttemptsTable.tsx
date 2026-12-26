@@ -31,15 +31,20 @@ const columns: ColumnDef<DeliveryAttempt, unknown>[] = [
   { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
 ];
 
+const columnsWithoutTenant = columns.filter((c) => c.header !== "Tenant");
+
 /** Tentativas de entrega de uma notificação, com paginação local ao bloco. */
 export function DeliveryAttemptsTable({
   eventId,
+  showTenant = true,
   emptyMessage = "Nenhuma tentativa de entrega para esta notificação.",
   page: controlledPage,
   pageSize: controlledPageSize,
   onPageChange,
 }: {
   eventId: string;
+  /** No detalhe do alerta o tenant já é o da janela. */
+  showTenant?: boolean;
   emptyMessage?: string;
   page?: number;
   pageSize?: number;
@@ -51,7 +56,7 @@ export function DeliveryAttemptsTable({
   const q = useDeliveryAttempts(eventId, page, pageSize);
   return (
     <DataTable
-      columns={columns}
+      columns={showTenant ? columns : columnsWithoutTenant}
       data={q.data}
       isLoading={q.isPending}
       isFetching={q.isFetching}
