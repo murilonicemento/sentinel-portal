@@ -7,6 +7,8 @@ import {
   useReportSummary,
   type AnalyticsFilters,
 } from "@/api/reporting";
+import { NOTIFICATION_CHANNELS } from "@/api/channels";
+import { orderBy } from "@/lib/series";
 import { SEVERITY_LEVELS, useAllRegions } from "@/api/riskCatalog";
 import { DateTime } from "@/components/DateTime";
 import { Stat } from "@/components/Stat";
@@ -17,9 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input, Select } from "@/components/ui/input";
 import { describeError } from "@/api/errors";
 import { formatNumber, formatRatio, formatScore, isoToLocalInput, localInputToIso } from "@/lib/format";
-import { CountBarChart, ShareChart, TimeSeriesChart } from "./charts";
-
-const CHANNELS = ["Sms", "Email", "Push", "Mqtt", "WhatsApp", "Siren"] as const;
+import { CountBarChart, ShareChart, TimeSeriesChart } from "@/components/charts";
 
 export function TenantReports({
   tenantId,
@@ -145,7 +145,7 @@ export function TenantReports({
         </CardHeader>
         <CardContent className="space-y-6">
           {downloadError != null && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
               Não foi possível baixar o relatório: {describeError(downloadError).title}
             </p>
           )}
@@ -210,7 +210,7 @@ export function TenantReports({
                 onChange={(e) => set({ Channel: e.target.value || undefined })}
               >
                 <option value="">Todos</option>
-                {CHANNELS.map((c) => (
+                {NOTIFICATION_CHANNELS.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -250,11 +250,18 @@ export function TenantReports({
                   </section>
                   <section>
                     <h3 className="mb-2 text-sm font-medium">Por severidade</h3>
-                    <CountBarChart data={a.severities} label="Severidade" />
+                    <CountBarChart
+                      data={orderBy(a.severities, SEVERITY_LEVELS).map((d) => ({
+                        ...d,
+                        key: statusLabel(d.key),
+                      }))}
+                      order="given"
+                      label="Severidade"
+                    />
                   </section>
                   <section>
                     <h3 className="mb-2 text-sm font-medium">Por canal</h3>
-                    <ShareChart data={a.channels} label="Canal" />
+                    <ShareChart data={a.channels} label="Canal" colorOrder={NOTIFICATION_CHANNELS} />
                   </section>
                 </div>
               )}

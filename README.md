@@ -32,6 +32,18 @@ shadcn/ui · Recharts · MapLibre GL · oidc-client-ts · openapi-fetch · Vites
 
 Nenhuma variável `VITE_*` pode conter segredo: tudo vai para o navegador. A aplicação não abre se faltar alguma.
 
+## Painel analítico e tema
+
+- **Painel analítico** (`/analytics?days=7|30|90`): indicadores e gráficos de todos os tenants ativos no período:
+  eventos por dia e por tipo, alertas por severidade e por região, entregas por canal e por tenant, escalonamento e
+  status das janelas, uso da cota e tenants por plano. Não há endpoint global de relatórios: o painel soma o
+  `analytics` de cada tenant ativo (até 50, no máximo 4 chamadas por vez, em cache por 5 minutos). Cada gráfico tem
+  "Ver como tabela".
+- **Tema escuro:** o botão do cabeçalho alterna entre claro e escuro. Sem escolha salva, o primeiro tema é o do
+  sistema. A escolha fica no `localStorage` (`sentinel:theme`), e `public/theme.js` aplica o tema antes da primeira
+  pintura (arquivo externo por causa da CSP). As cores das séries no escuro são os mesmos matizes, em passos
+  validados para a superfície escura.
+
 ## Testar sem o backend: `pnpm dev:mock`
 
 ```bash

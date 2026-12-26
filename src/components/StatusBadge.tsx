@@ -3,21 +3,25 @@ import { cn } from "@/lib/cn";
 export type Tone = "success" | "warning" | "serious" | "danger" | "info" | "neutral";
 
 const toneClass: Record<Tone, string> = {
-  success: "bg-emerald-50 text-emerald-800 ring-emerald-600/30",
-  warning: "bg-amber-50 text-amber-900 ring-amber-600/40",
-  serious: "bg-orange-50 text-orange-900 ring-orange-600/40",
-  danger: "bg-red-50 text-red-800 ring-red-600/30",
-  info: "bg-sky-50 text-sky-800 ring-sky-600/30",
-  neutral: "bg-slate-100 text-slate-700 ring-slate-500/30",
+  success:
+    "bg-emerald-50 text-emerald-800 ring-emerald-600/30 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-400/30",
+  warning:
+    "bg-amber-50 text-amber-900 ring-amber-600/40 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-400/40",
+  serious:
+    "bg-orange-50 text-orange-900 ring-orange-600/40 dark:bg-orange-950/60 dark:text-orange-200 dark:ring-orange-400/40",
+  danger: "bg-red-50 text-red-800 ring-red-600/30 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-400/30",
+  info: "bg-sky-50 text-sky-800 ring-sky-600/30 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-400/30",
+  neutral:
+    "bg-slate-100 text-slate-700 ring-slate-500/30 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/30",
 };
 
 const dotClass: Record<Tone, string> = {
-  success: "bg-emerald-600",
-  warning: "bg-amber-500",
-  serious: "bg-orange-600",
-  danger: "bg-red-600",
-  info: "bg-sky-600",
-  neutral: "bg-slate-500",
+  success: "bg-emerald-600 dark:bg-emerald-400",
+  warning: "bg-amber-500 dark:bg-amber-400",
+  serious: "bg-orange-600 dark:bg-orange-400",
+  danger: "bg-red-600 dark:bg-red-400",
+  info: "bg-sky-600 dark:bg-sky-400",
+  neutral: "bg-slate-500 dark:bg-slate-400",
 };
 
 const tones: Record<string, Tone> = {

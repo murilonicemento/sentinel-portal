@@ -324,13 +324,13 @@ function AuditRecordDetail({ scope, id }: { scope: string; id: string }) {
   return (
     <div className="space-y-4 text-sm">
       {integrityVerified ? (
-        <p className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-900">
+        <p className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
           <ShieldCheck className="size-4" aria-hidden /> Integridade verificada
         </p>
       ) : (
         <p
           role="alert"
-          className="flex items-center gap-2 rounded-md border border-red-400 bg-red-50 px-3 py-2 font-medium text-red-800"
+          className="flex items-center gap-2 rounded-md border border-red-400 bg-red-50 px-3 py-2 font-medium text-red-800 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
         >
           <ShieldAlert className="size-4" aria-hidden /> Falha na verificação de integridade: o registro pode
           ter sido adulterado.

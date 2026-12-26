@@ -10,7 +10,11 @@ export const QUOTA_LABELS = {
   channels: "Canais",
 } as const;
 
-const barColor = { success: "bg-emerald-600", warning: "bg-amber-500", danger: "bg-red-600" } as const;
+const barColor = {
+  success: "bg-emerald-600 dark:bg-emerald-500",
+  warning: "bg-amber-500 dark:bg-amber-400",
+  danger: "bg-red-600 dark:bg-red-500",
+} as const;
 
 export function QuotaBar({
   resource,

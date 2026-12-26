@@ -100,3 +100,9 @@ export const auditSearch = z.object({
   sortDirection: opt(z.enum(["asc", "desc"])),
   record: text,
 });
+
+export const ANALYTICS_PERIODS = [7, 30, 90] as const;
+export const DEFAULT_ANALYTICS_PERIOD = 30;
+export const analyticsSearch = z.object({
+  days: opt(z.coerce.number().pipe(z.union(ANALYTICS_PERIODS.map((d) => z.literal(d))))),
+});

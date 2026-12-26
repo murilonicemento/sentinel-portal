@@ -129,6 +129,7 @@ h1{font-size:18px;margin:0 0 4px}p{color:#5c6370;font-size:13px;margin:0 0 18px}
 label.f{display:block;font-size:12px;color:#5c6370;margin:16px 0 4px}select{width:100%;height:36px;border:1px solid #d4d8de;border-radius:6px;padding:0 8px}
 button{margin-top:18px;width:100%;height:38px;border:0;border-radius:6px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
 .tag{display:inline-block;background:#fef3c7;color:#78350f;border-radius:99px;padding:2px 8px;font-size:11px;margin-bottom:10px}
+@media (prefers-color-scheme:dark){body{background:#0e1113;color:#e6e8eb}form{background:#171b1f;border-color:#2d333a}p,small{color:#9aa3ad}.opt{border-color:#2d333a}.opt:has(input:checked){border-color:#2dd4bf;background:#12302d}select{background:#22272d;color:#e6e8eb;border-color:#3b424a}button{background:#2dd4bf;color:#04201d}}
 </style></head><body>
 <form method="post" action="${MOCK_REALM_PATH}/protocol/openid-connect/auth">
 <span class="tag">Keycloak falso · pnpm dev:mock</span>

@@ -10,7 +10,7 @@ export function Tooltip({ content, children }: { content: ReactNode; children: R
       <T.Portal>
         <T.Content
           sideOffset={4}
-          className="z-50 max-w-sm rounded-md bg-foreground px-2 py-1 font-mono text-xs break-all text-white shadow-md"
+          className="z-50 max-w-sm rounded-md bg-foreground px-2 py-1 font-mono text-xs break-all text-background shadow-md"
         >
           {content}
         </T.Content>

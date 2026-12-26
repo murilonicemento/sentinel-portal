@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
-@theme {
+/* Tema escuro: `data-theme="dark"` no <html>, posto por public/theme.js antes da primeira pintura. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* `static`: as variáveis saem mesmo sem classe que as use (gráficos e mapas leem por var()). */
+@theme static {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -29,6 +33,39 @@
   --color-series-8: #ec4647;
 }
 
+/*
+ * Tema escuro: os mesmos papéis com valores próprios (não uma inversão automática). As séries são os
+ * mesmos oito matizes, em passos para a superfície escura, validados nela (#171b1f): CVD ΔE >= 10,1
+ * entre vizinhos e contraste >= 3:1.
+ */
+@layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-background: #0e1113;
+    --color-surface: #171b1f;
+    --color-foreground: #e6e8eb;
+    --color-muted: #22272d;
+    --color-muted-foreground: #9aa3ad;
+    --color-border: #2d333a;
+    --color-input: #3b424a;
+    --color-ring: #2dd4bf;
+    --color-primary: #2dd4bf;
+    --color-primary-foreground: #04201d;
+    --color-accent: #12302d;
+    --color-sidebar: #0a1514;
+    --color-sidebar-foreground: #c9d6d5;
+
+    --color-series-1: #338ced;
+    --color-series-2: #e76624;
+    --color-series-3: #00a888;
+    --color-series-4: #d28e05;
+    --color-series-5: #e24d8b;
+    --color-series-6: #0aac23;
+    --color-series-7: #9887ef;
+    --color-series-8: #eb6263;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -48,4 +85,21 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+}
+
+/* Controles do MapLibre (zoom, atribuição) no tema escuro. Fora de @layer: o CSS do MapLibre não tem camada. */
+:root[data-theme="dark"] .maplibregl-ctrl.maplibregl-ctrl-group,
+:root[data-theme="dark"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+:root[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--color-border);
+}
+:root[data-theme="dark"] .maplibregl-ctrl button .maplibregl-ctrl-icon,
+:root[data-theme="dark"] .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+:root[data-theme="dark"] .maplibregl-ctrl-attrib a {
+  color: var(--color-foreground);
 }

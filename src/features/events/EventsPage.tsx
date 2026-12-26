@@ -26,7 +26,7 @@ import {
 } from "@/lib/format";
 import { riskCell } from "@/lib/geo";
 import { DEFAULT_PAGE_SIZE } from "@/routes/search";
-import { SERIES } from "@/features/reports/charts";
+import { SERIES } from "@/components/charts";
 
 const route = getRouteApi("/app/events");
 
@@ -322,14 +322,20 @@ function EventStatistics({
                         type="category"
                         dataKey="key"
                         width={96}
-                        tick={{ fontSize: 11, fill: "#5c6370" }}
+                        tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
                         tickLine={false}
                         axisLine={false}
                       />
                       <Tooltip
                         formatter={(v) => formatNumber(Number(v))}
-                        cursor={{ fill: "#f1f3f5" }}
-                        contentStyle={{ fontSize: 12, borderRadius: 6 }}
+                        cursor={{ fill: "var(--color-muted)" }}
+                        contentStyle={{
+                          fontSize: 12,
+                          borderRadius: 6,
+                          border: "1px solid var(--color-border)",
+                          background: "var(--color-surface)",
+                          color: "var(--color-foreground)",
+                        }}
                       />
                       <Bar
                         dataKey="count"
@@ -340,7 +346,7 @@ function EventStatistics({
                         label={{
                           position: "right",
                           fontSize: 11,
-                          fill: "#191919",
+                          fill: "var(--color-foreground)",
                           formatter: (v: unknown) => formatNumber(Number(v)),
                         }}
                       />

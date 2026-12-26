@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import type { components, paths } from "./generated/alert-orchestrator";
 import { fetchAllPages, serviceClient, toPaged, unwrap } from "./client";
 
@@ -50,3 +50,19 @@ export const useTriggeredWindows = () =>
     queryKey: ["alert-windows", "triggered-all"],
     queryFn: () => fetchAllPages((page) => getWindows({ status: "Triggered", page, pageSize: 50 }), 5),
   });
+
+/** Janelas por status agora: uma chamada com pageSize=1 por status, usando totalItems. */
+export function useAlertCountsByStatus() {
+  return useQueries({
+    queries: ALERT_STATUSES.map((status) => ({
+      queryKey: ["alert-windows", "count", status],
+      queryFn: async () => (await getWindows({ status, page: 1, pageSize: 1 })).totalItems,
+    })),
+    combine: (results) => ({
+      counts: ALERT_STATUSES.map((status, i) => ({ status, count: results[i]?.data })),
+      isPending: results.some((r) => r.isPending),
+      error: results.find((r) => r.error)?.error ?? null,
+      refetch: () => results.forEach((r) => void r.refetch()),
+    }),
+  });
+}

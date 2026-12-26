@@ -4,6 +4,9 @@ import { serviceClient, toPaged, unwrap } from "./client";
 
 export type DeliveryAttempt = components["schemas"]["DeliveryAttemptDTO"];
 
+/** Canais de notificação, na ordem fixa que também dá a cor de cada um nos gráficos. */
+export const NOTIFICATION_CHANNELS = ["Sms", "Email", "Push", "Mqtt", "WhatsApp", "Siren"] as const;
+
 const api = serviceClient<paths>();
 
 export const useDeliveryAttempts = (eventId: string | undefined, page = 1, pageSize = 10) =>

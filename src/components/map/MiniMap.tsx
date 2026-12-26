@@ -1,7 +1,8 @@
 import "./maplibre";
 import Map, { Layer, Marker, NavigationControl, Source } from "react-map-gl/maplibre";
 import type { FeatureCollection } from "geojson";
-import { OSM_STYLE } from "./style";
+import { mapStyleFor } from "./style";
+import { useTheme } from "@/components/ThemeToggle";
 
 export interface MiniMapProps {
   point?: { latitude: number; longitude: number };
@@ -13,6 +14,7 @@ export interface MiniMapProps {
 
 /** Mapa pequeno e estático de um ponto ou de uma região. Carregado sob demanda (MapLibre é grande). */
 export default function MiniMap({ point, polygon, label, height = 240 }: MiniMapProps) {
+  const theme = useTheme();
   const ring = polygon && polygon.length >= 3 ? polygon : undefined;
   const lons = ring?.map((p) => p[0]) ?? [];
   const lats = ring?.map((p) => p[1]) ?? [];
@@ -45,7 +47,7 @@ export default function MiniMap({ point, polygon, label, height = 240 }: MiniMap
       aria-label={label ?? "Mapa"}
     >
       <Map
-        mapStyle={OSM_STYLE}
+        mapStyle={mapStyleFor(theme)}
         initialViewState={
           bounds
             ? { bounds, fitBoundsOptions: { padding: 24 } }

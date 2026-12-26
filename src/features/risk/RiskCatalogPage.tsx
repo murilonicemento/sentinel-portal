@@ -212,10 +212,10 @@ function SeverityTab() {
 }
 
 const riskCellClass: Record<string, string> = {
-  Low: "bg-emerald-100 text-emerald-900",
-  Medium: "bg-amber-100 text-amber-900",
-  High: "bg-orange-200 text-orange-950",
-  Critical: "bg-red-200 text-red-950",
+  Low: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
+  Medium: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  High: "bg-orange-200 text-orange-950 dark:bg-orange-900/70 dark:text-orange-100",
+  Critical: "bg-red-200 text-red-950 dark:bg-red-900/70 dark:text-red-100",
 };
 
 function MatrixTab() {
