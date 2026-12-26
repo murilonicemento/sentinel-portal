@@ -1,0 +1,6 @@
+#!/bin/sh
+# Arquivos .envsh são carregados (source) pelo entrypoint do nginx oficial, antes do envsubst
+# dos templates (20-envsubst-on-templates.sh): a variável exportada aqui chega ao nginx.conf.
+: "${PORTAL_OIDC_AUTHORITY:?defina PORTAL_OIDC_AUTHORITY}"
+PORTAL_OIDC_ORIGIN=$(printf '%s' "$PORTAL_OIDC_AUTHORITY" | sed -E 's#^(https?://[^/]+).*#\1#')
+export PORTAL_OIDC_ORIGIN

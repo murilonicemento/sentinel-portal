@@ -1,0 +1,3 @@
+# Lista de arquivos editados por sessão, usada pelos hooks de Stop.
+.cache/
+settings.local.json

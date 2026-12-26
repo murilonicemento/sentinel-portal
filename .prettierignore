@@ -1,0 +1,8 @@
+src/api/generated
+contracts
+pnpm-lock.yaml
+dist
+docs
+.claude
+playwright-report
+test-results

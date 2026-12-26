@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-background: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-foreground: #191919;
+  --color-muted: #f1f3f5;
+  --color-muted-foreground: #5c6370;
+  --color-border: #e2e5e9;
+  --color-input: #d4d8de;
+  --color-ring: #0f766e;
+  --color-primary: #0f766e;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #e6f2f1;
+  --color-sidebar: #10201f;
+  --color-sidebar-foreground: #d7e3e2;
+
+  /* Séries dos gráficos (paleta categórica validada, na ordem fixa). */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
