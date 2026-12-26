@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { subHours } from "date-fns";
+import { ArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useAlertWindows, type AlertWindow } from "@/api/alerts";
 import { useDetectedEvents, useEventStatistics, type DetectedEvent } from "@/api/ingestion";
@@ -9,74 +10,133 @@ import { LONG_STALE_TIME } from "@/api/queryClient";
 import { CountBarChart } from "@/components/charts";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { Kpi, KpiStrip } from "@/components/Kpi";
 import { PageHeader } from "@/components/PageHeader";
-import { Stat } from "@/components/Stat";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TenantName } from "@/components/TenantName";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  cardActionClass,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDecimal, formatNumber, formatPercent, formatScore } from "@/lib/format";
+import { domainLabel, eventTypeLabel } from "@/lib/labels";
 import { QuotaBar } from "@/features/tenants/QuotaBar";
+
+/** Janelas de 24 h fixadas na montagem: as chaves das consultas não mudam a cada render. */
+function useLast24h() {
+  const [range] = useState(() => {
+    const now = new Date();
+    return {
+      from: subHours(now, 24).toISOString(),
+      to: now.toISOString(),
+      previousFrom: subHours(now, 48).toISOString(),
+    };
+  });
+  return range;
+}
 
 export function OverviewPage() {
   return (
     <>
       <PageHeader
         title="Visão geral"
-        description="O estado da plataforma, de todos os tenants."
+        description="O que pede atenção agora, em todos os tenants."
         actions={
-          <Link to="/analytics" className="text-sm text-primary hover:underline">
-            Abrir o painel analítico
-          </Link>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/analytics">
+              Painel analítico <ArrowRight aria-hidden />
+            </Link>
+          </Button>
         }
       />
       <div className="space-y-6">
-        <TenantCounts />
+        <SituationNow />
         <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
           <TriggeredAlerts />
           <EventsLast24h />
         </div>
-        <LatestEvents />
         <TenantsNearLimit />
+        <LatestEvents />
       </div>
     </>
   );
 }
 
-function TenantCounts() {
-  const { counts, isPending, error, refetch } = useTenantCountsByStatus();
+/** A primeira linha responde "está tudo bem?": alertas disparados, janelas abertas, eventos e tenants. */
+function SituationNow() {
+  const range = useLast24h();
+  const triggered = useAlertWindows({ status: "Triggered", page: 1, pageSize: 1 });
   const open = useAlertWindows({ status: "Open", page: 1, pageSize: 1 });
-  if (error) return <ErrorState error={error} onRetry={refetch} />;
+  const events = useEventStatistics(range.from, range.to);
+  const previous = useEventStatistics(range.previousFrom, range.from);
+  const tenants = useTenantCountsByStatus();
+  const count = (s: string) => tenants.counts.find((c) => c.status === s)?.count;
+  const others = [
+    ["Suspended", "suspenso", "suspensos"],
+    ["Pending", "pendente", "pendentes"],
+    ["Canceled", "cancelado", "cancelados"],
+  ] as const;
+
+  if (tenants.error) return <ErrorState error={tenants.error} onRetry={tenants.refetch} />;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-      {counts.map(({ status, count }) => (
-        <Link
-          key={status}
-          to="/tenants"
-          search={{ status }}
-          className="rounded-lg transition-shadow hover:shadow-sm"
-        >
-          <Stat
-            label={`Tenants · ${{ Active: "ativos", Suspended: "suspensos", Canceled: "cancelados", Pending: "pendentes" }[status]}`}
-            value={formatNumber(count)}
-            loading={isPending && count === undefined}
-          />
-        </Link>
-      ))}
-      <Link to="/alerts" search={{ status: "Open" }} className="rounded-lg transition-shadow hover:shadow-sm">
-        <Stat
-          label="Janelas de alerta abertas"
-          value={open.error ? "—" : formatNumber(open.data?.totalItems)}
-          loading={open.isPending}
+    <section aria-label="Situação agora">
+      <KpiStrip>
+        <Kpi
+          label="Alertas disparados"
+          value={triggered.error ? "—" : formatNumber(triggered.data?.totalItems)}
+          emphasis={triggered.data?.totalItems ? "danger" : undefined}
+          hint="Janelas acima do limiar agora"
+          loading={triggered.isPending}
+          link={{ to: "/alerts", search: { status: "Triggered" }, label: "Ver alertas disparados" }}
         />
-      </Link>
-    </div>
+        <Kpi
+          label="Janelas abertas"
+          value={open.error ? "—" : formatNumber(open.data?.totalItems)}
+          hint="Acumulando sinais"
+          loading={open.isPending}
+          link={{ to: "/alerts", search: { status: "Open" }, label: "Ver janelas abertas" }}
+        />
+        <Kpi
+          label="Eventos nas últimas 24 h"
+          value={events.error ? "—" : formatNumber(events.data?.totalEvents)}
+          trend={
+            events.data && previous.data
+              ? {
+                  current: events.data.totalEvents ?? 0,
+                  previous: previous.data.totalEvents ?? 0,
+                  label: "vs. 24 h anteriores",
+                }
+              : undefined
+          }
+          loading={events.isPending}
+          link={{ to: "/events", label: "Ver eventos detectados" }}
+        />
+        <Kpi
+          label="Tenants ativos"
+          value={formatNumber(count("Active"))}
+          hint={others
+            .flatMap(([status, one, many]) => {
+              const n = count(status);
+              return n ? [`${formatNumber(n)} ${n === 1 ? one : many}`] : [];
+            })
+            .join(" · ")}
+          loading={tenants.isPending && count("Active") === undefined}
+          link={{ to: "/tenants", search: { status: "Active" }, label: "Ver tenants ativos" }}
+        />
+      </KpiStrip>
+    </section>
   );
 }
 
 function TriggeredAlerts() {
-  const q = useAlertWindows({ status: "Triggered", page: 1, pageSize: 10 });
+  const q = useAlertWindows({ status: "Triggered", page: 1, pageSize: 8 });
   const columns = useMemo<ColumnDef<AlertWindow, unknown>[]>(
     () => [
       {
@@ -91,102 +151,100 @@ function TriggeredAlerts() {
           </Link>
         ),
       },
-      { header: "Risco", accessorKey: "riskType" },
-      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
-      { header: "Escalonamento", cell: ({ row }) => <StatusBadge value={row.original.escalationLevel} /> },
+      { header: "Risco", cell: ({ row }) => eventTypeLabel(row.original.riskType) },
+      { header: "Nível", cell: ({ row }) => <StatusBadge value={row.original.escalationLevel} /> },
       {
         header: "Score",
-        cell: ({ row }) => <span className="tabular-nums">{formatScore(row.original.finalRiskScore)}</span>,
+        meta: { align: "right" },
+        cell: ({ row }) => formatScore(row.original.finalRiskScore),
       },
-      { header: "Disparada em", cell: ({ row }) => <DateTime value={row.original.triggeredAt} /> },
+      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
+      {
+        header: "Disparada em",
+        meta: { muted: true },
+        cell: ({ row }) => <DateTime value={row.original.triggeredAt} />,
+      },
     ],
     [],
   );
   return (
-    <Card>
-      <CardHeader>
+    <Card className="flex flex-col overflow-hidden">
+      <CardHeader className="pb-3">
         <div>
-          <CardTitle>Alertas disparados agora</CardTitle>
+          <CardTitle>Alertas disparados</CardTitle>
           <CardDescription>
-            {q.data
-              ? `${formatNumber(q.data.totalItems)} no total; os 10 mais recentes.`
-              : "Os 10 mais recentes."}
+            {q.data && q.data.totalItems > q.data.items.length
+              ? `Os ${q.data.items.length} mais recentes de ${formatNumber(q.data.totalItems)}.`
+              : "Os mais recentes."}
           </CardDescription>
         </div>
-        <Link to="/alerts" search={{ status: "Triggered" }} className="text-xs text-primary hover:underline">
-          Ver todos
+        <Link to="/alerts" search={{ status: "Triggered" }} className={cardActionClass}>
+          Ver todos <ArrowRight className="size-3" aria-hidden />
         </Link>
       </CardHeader>
-      <CardContent>
-        <DataTable
-          columns={columns}
-          data={q.data}
-          isLoading={q.isPending}
-          error={q.error}
-          onRetry={() => void q.refetch()}
-          emptyMessage="Nenhum alerta disparado agora."
-          rowKey={(w) => w.id}
-          caption="Alertas disparados"
-        />
-      </CardContent>
+      <DataTable
+        embedded
+        columns={columns}
+        data={q.data}
+        isLoading={q.isPending}
+        error={q.error}
+        onRetry={() => void q.refetch()}
+        emptyMessage="Nenhum alerta disparado agora."
+        rowKey={(w) => w.id}
+        caption="Alertas disparados"
+      />
     </Card>
   );
 }
 
 function EventsLast24h() {
-  // Janela fixada na montagem: a chave da consulta não muda a cada render.
-  const [range] = useState(() => {
-    const now = new Date();
-    return { from: subHours(now, 24).toISOString(), to: now.toISOString() };
-  });
+  const range = useLast24h();
   const q = useEventStatistics(range.from, range.to);
-  const byType = Object.entries(q.data?.totalByType ?? {}).sort((a, b) => b[1] - a[1]);
+  const byType = Object.entries(q.data?.totalByType ?? {}).map(([key, count]) => ({
+    key: eventTypeLabel(key),
+    count,
+  }));
   return (
     <Card>
       <CardHeader>
         <div>
-          <CardTitle>Eventos detectados nas últimas 24 h</CardTitle>
-          <CardDescription>Todos os tenants.</CardDescription>
+          <CardTitle>Eventos por tipo · 24 h</CardTitle>
+          <CardDescription>Detectados pela ingestão, todos os tenants.</CardDescription>
         </div>
-        <Link to="/events" className="text-xs text-primary hover:underline">
-          Ver eventos
+        <Link to="/events" className={cardActionClass}>
+          Ver eventos <ArrowRight className="size-3" aria-hidden />
         </Link>
       </CardHeader>
       <CardContent>
         {q.error ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        ) : q.isPending ? (
+          <Skeleton className="h-48 w-full" />
+        ) : byType.length === 0 ? (
+          <EmptyState message="Nenhum evento nas últimas 24 horas." />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Eventos" value={formatNumber(q.data?.totalEvents)} loading={q.isPending} />
-              <Stat
-                label="Intensidade mínima"
-                value={formatDecimal(q.data?.minIntensity)}
-                loading={q.isPending}
-              />
-              <Stat
-                label="Intensidade média"
-                value={formatDecimal(q.data?.averageIntensity)}
-                loading={q.isPending}
-              />
-              <Stat
-                label="Intensidade máxima"
-                value={formatDecimal(q.data?.maxIntensity)}
-                loading={q.isPending}
-              />
-            </div>
-            {q.data && byType.length === 0 && <EmptyState message="Nenhum evento nas últimas 24 horas." />}
-            {byType.length > 0 && (
-              <div className="mt-4">
-                <CountBarChart
-                  data={byType.map(([key, count]) => ({ key, count }))}
-                  label="Eventos por tipo"
-                  keyLabel="Tipo"
-                  valueLabel="Eventos"
-                  categoryWidth={96}
-                />
-              </div>
-            )}
+            <CountBarChart
+              data={byType}
+              label="Eventos por tipo"
+              keyLabel="Tipo"
+              valueLabel="Eventos"
+              categoryWidth={120}
+            />
+            <dl className="mt-4 grid grid-cols-3 gap-3 border-t pt-4 text-xs">
+              {(
+                [
+                  ["Intensidade mínima", q.data?.minIntensity],
+                  ["Média", q.data?.averageIntensity],
+                  ["Máxima", q.data?.maxIntensity],
+                ] as const
+              ).map(([label, v]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="mt-0.5 text-sm font-semibold tabular-nums">{formatDecimal(v)}</dd>
+                </div>
+              ))}
+            </dl>
           </>
         )}
       </CardContent>
@@ -199,36 +257,39 @@ function LatestEvents() {
   const columns = useMemo<ColumnDef<DetectedEvent, unknown>[]>(
     () => [
       { header: "Coletado em", cell: ({ row }) => <DateTime value={row.original.collectedAt} /> },
-      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
-      { header: "Domínio", accessorKey: "domain" },
-      { header: "Tipo", accessorKey: "eventType" },
+      { header: "Tipo", cell: ({ row }) => eventTypeLabel(row.original.eventType) },
       {
         header: "Intensidade",
-        cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.intensity)}</span>,
+        meta: { align: "right" },
+        cell: ({ row }) => formatDecimal(row.original.intensity),
       },
+      { header: "Domínio", meta: { muted: true }, cell: ({ row }) => domainLabel(row.original.domain) },
+      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
     ],
     [],
   );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Últimos eventos</CardTitle>
-        <Link to="/events" className="text-xs text-primary hover:underline">
-          Ver todos
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-3">
+        <div>
+          <CardTitle>Últimos eventos detectados</CardTitle>
+          <CardDescription>Os 10 mais recentes, de todos os tenants.</CardDescription>
+        </div>
+        <Link to="/events" className={cardActionClass}>
+          Ver todos <ArrowRight className="size-3" aria-hidden />
         </Link>
       </CardHeader>
-      <CardContent>
-        <DataTable
-          columns={columns}
-          data={q.data}
-          isLoading={q.isPending}
-          error={q.error}
-          onRetry={() => void q.refetch()}
-          emptyMessage="Nenhum evento detectado ainda."
-          rowKey={(e) => e.eventId}
-          caption="Últimos eventos detectados"
-        />
-      </CardContent>
+      <DataTable
+        embedded
+        columns={columns}
+        data={q.data}
+        isLoading={q.isPending}
+        error={q.error}
+        onRetry={() => void q.refetch()}
+        emptyMessage="Nenhum evento detectado ainda."
+        rowKey={(e) => e.eventId}
+        caption="Últimos eventos detectados"
+      />
     </Card>
   );
 }
@@ -254,6 +315,12 @@ function TenantsNearLimit() {
           <CardTitle>Tenants perto do limite</CardTitle>
           <CardDescription>Cota do período atual dos tenants ativos em aviso ou em bloqueio.</CardDescription>
         </div>
+        {quotas.dataUpdatedAt > 0 && (
+          <p className="text-xs text-subtle-foreground">
+            Cache de {LONG_STALE_TIME / 60_000} min ·{" "}
+            {formatPercent(active.length ? ((quotas.data?.length ?? 0) / active.length) * 100 : 100)} lidos
+          </p>
+        )}
       </CardHeader>
       <CardContent>
         {tenants.error ? (
@@ -270,36 +337,35 @@ function TenantsNearLimit() {
         ) : quotas.error ? (
           <ErrorState error={quotas.error} onRetry={() => void quotas.refetch()} />
         ) : !quotas.data && (tenants.isPending || quotas.isPending) && active.length !== 0 ? (
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
           </div>
         ) : near.length === 0 ? (
           <EmptyState message="Nenhum tenant ativo em limite de aviso ou de bloqueio." />
         ) : (
-          <ul className="divide-y">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {near.map((q) => (
-              <li key={q.tenantId} className="grid gap-3 py-3 md:grid-cols-[14rem_1fr]">
-                <div className="flex flex-col gap-1">
+              <li key={q.tenantId} className="min-w-0 rounded-md border p-4">
+                <div className="mb-3 flex items-start justify-between gap-2">
                   <Link
                     to="/tenants/$tenantId"
                     params={{ tenantId: q.tenantId }}
                     search={{ tab: "quota" }}
-                    className="font-medium hover:underline"
+                    className="min-w-0 truncate text-sm font-medium hover:underline"
                   >
                     <TenantName id={q.tenantId} link={false} />
                   </Link>
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <StatusBadge value={q.status} /> {q.period}
-                  </span>
+                  <StatusBadge value={q.status} />
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-3">
                   {(["events", "alerts", "apiRequests", "channels"] as const)
                     .filter((k) => q[k].status !== "WithinLimit")
                     .map((k) => (
                       <QuotaBar key={k} resource={k} quota={q[k]} compact />
                     ))}
                 </div>
+                <p className="mt-3 text-xs text-subtle-foreground">Período {q.period}</p>
               </li>
             ))}
           </ul>
@@ -307,13 +373,6 @@ function TenantsNearLimit() {
         {failed > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
             Não foi possível ler a cota de {formatNumber(failed)} tenant(s); tente de novo mais tarde.
-          </p>
-        )}
-        {quotas.dataUpdatedAt > 0 && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Cotas em cache por {LONG_STALE_TIME / 60_000} minutos ·{" "}
-            {formatPercent(active.length ? ((quotas.data?.length ?? 0) / active.length) * 100 : 100)} dos
-            tenants ativos lidos.
           </p>
         )}
       </CardContent>

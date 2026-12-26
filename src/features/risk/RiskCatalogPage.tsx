@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState, type FormEvent } from "react";
@@ -15,6 +16,8 @@ import {
   type SeverityCriterion,
 } from "@/api/riskCatalog";
 import { DataTable } from "@/components/DataTable";
+import { FilterBar } from "@/components/FilterBar";
+import { eventTypeLabel } from "@/lib/labels";
 import { PageHeader } from "@/components/PageHeader";
 import { ShortId } from "@/components/ShortId";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
@@ -97,7 +100,7 @@ function VersionInput({
 
 const eventTypeColumns: ColumnDef<EventType, unknown>[] = [
   { header: "Código", cell: ({ row }) => <code className="font-mono text-xs">{row.original.code}</code> },
-  { header: "Nome", accessorKey: "name" },
+  { header: "Nome", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
   { header: "Id", cell: ({ row }) => <ShortId id={row.original.id} /> },
 ];
 
@@ -107,18 +110,20 @@ function EventTypesTab() {
   const q = useEventTypes(page, pageSize, isActive);
   return (
     <div className="space-y-4">
-      <Field label="Situação" htmlFor="et-active">
-        <Select
-          id="et-active"
-          className="w-44"
-          value={search.active ?? ""}
-          onChange={(e) => set({ active: (e.target.value || undefined) as Search["active"] })}
-        >
-          <option value="">Todos</option>
-          <option value="true">Ativos</option>
-          <option value="false">Inativos</option>
-        </Select>
-      </Field>
+      <FilterBar activeCount={search.active ? 1 : 0} onClear={() => set({ active: undefined })}>
+        <Field label="Situação" htmlFor="et-active">
+          <Select
+            id="et-active"
+            className="w-44"
+            value={search.active ?? ""}
+            onChange={(e) => set({ active: (e.target.value || undefined) as Search["active"] })}
+          >
+            <option value="">Todos</option>
+            <option value="true">Ativos</option>
+            <option value="false">Inativos</option>
+          </Select>
+        </Field>
+      </FilterBar>
       <DataTable
         columns={eventTypeColumns}
         data={q.data}
@@ -138,16 +143,23 @@ function EventTypesTab() {
 const criteriaColumns: ColumnDef<SeverityCriterion, unknown>[] = [
   {
     header: "Tipo de evento",
-    cell: ({ row }) => <code className="font-mono text-xs">{row.original.eventTypeCode}</code>,
+    cell: ({ row }) => (
+      <span className="inline-flex items-baseline gap-1.5">
+        {eventTypeLabel(row.original.eventTypeCode)}
+        <code className="font-mono text-xs text-muted-foreground">{row.original.eventTypeCode}</code>
+      </span>
+    ),
   },
   { header: "Severidade", cell: ({ row }) => <StatusBadge value={row.original.severityLevel} /> },
   {
     header: "Mínimo",
-    cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.minValue)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatDecimal(row.original.minValue),
   },
   {
     header: "Máximo",
-    cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.maxValue)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatDecimal(row.original.maxValue),
   },
   { header: "Unidade", accessorKey: "unit" },
   { header: "Versão", cell: ({ row }) => `v${row.original.version}` },
@@ -187,14 +199,17 @@ function SeverityTab() {
   const q = useSeverityCriteria({ eventTypeCode: search.code, version: search.version, page, pageSize });
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
+      <FilterBar
+        activeCount={(search.code ? 1 : 0) + (search.version ? 1 : 0)}
+        onClear={() => set({ code: undefined, version: undefined })}
+      >
         <EventTypeSelect value={search.code} onChange={(code) => set({ code })} />
         <VersionInput
           value={search.version}
           onChange={(version) => set({ version })}
           error={fieldErrors(q.error, "version")}
         />
-      </div>
+      </FilterBar>
       <DataTable
         columns={criteriaColumns}
         data={q.data}
@@ -235,20 +250,20 @@ function MatrixTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-4">
+      <FilterBar activeCount={search.version ? 1 : 0} onClear={() => set({ version: undefined })}>
         <VersionInput
           value={search.version}
           onChange={(version) => set({ version })}
           error={fieldErrors(q.error, "version")}
         />
-        <ul className="flex flex-wrap gap-2 pb-1 text-xs" aria-label="Legenda">
+        <ul className="flex flex-wrap gap-2 pb-2 text-xs sm:ml-auto" aria-label="Legenda">
           {RISK_LEVELS.map((l) => (
             <li key={l}>
               <StatusBadge value={l} />
             </li>
           ))}
         </ul>
-      </div>
+      </FilterBar>
       {q.error && !q.data ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -325,28 +340,32 @@ function IdfTab() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <EventTypeSelect value={code} onChange={setCode} required />
-        <Field
-          label="Período de retorno (anos)"
-          htmlFor="idf-years"
-          error={fieldErrors(q.error, "returnPeriodYears")}
-        >
-          <Input
-            id="idf-years"
-            type="number"
-            min={1}
-            step={1}
-            required
-            value={years}
-            onChange={(e) => setYears(e.target.value)}
-            className="w-40"
-          />
-        </Field>
-        <Button type="submit">Consultar</Button>
+      <form onSubmit={submit}>
+        <FilterBar label="Consulta da curva IDF">
+          <EventTypeSelect value={code} onChange={setCode} required />
+          <Field
+            label="Período de retorno (anos)"
+            htmlFor="idf-years"
+            error={fieldErrors(q.error, "returnPeriodYears")}
+          >
+            <Input
+              id="idf-years"
+              type="number"
+              min={1}
+              step={1}
+              required
+              value={years}
+              onChange={(e) => setYears(e.target.value)}
+              className="w-40"
+            />
+          </Field>
+          <Button type="submit" className="mb-px">
+            <Search aria-hidden /> Consultar
+          </Button>
+        </FilterBar>
       </form>
       {!query ? (
-        <p className="text-sm text-muted-foreground">Escolha o tipo de evento e o período de retorno.</p>
+        <EmptyState message="Escolha o tipo de evento e o período de retorno para ver a intensidade da curva." />
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -389,7 +408,8 @@ const regionColumns: ColumnDef<Region, unknown>[] = [
   { header: "Descrição", cell: ({ row }) => row.original.description ?? "—" },
   {
     header: "Fator de ajuste",
-    cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.adjustmentFactor)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatDecimal(row.original.adjustmentFactor),
   },
   {
     header: "Centro",

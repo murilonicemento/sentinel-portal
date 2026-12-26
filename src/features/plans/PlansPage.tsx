@@ -17,12 +17,20 @@ const num =
 
 const columns: ColumnDef<Plan, unknown>[] = [
   { header: "Nome", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
-  { header: "Eventos/mês", cell: num("maxEventsPerMonth") },
-  { header: "Alertas/mês", cell: num("maxAlertsPerMonth") },
-  { header: "Requisições de API/mês", cell: num("maxApiRequestsPerMonth") },
-  { header: "Canais/mês", cell: num("maxChannelsPerMonth") },
-  { header: "Aviso em", cell: ({ row }) => formatPercent(row.original.softLimitPercentage) },
-  { header: "Bloqueio em", cell: ({ row }) => formatPercent(row.original.hardLimitPercentage) },
+  { header: "Eventos/mês", meta: { align: "right" }, cell: num("maxEventsPerMonth") },
+  { header: "Alertas/mês", meta: { align: "right" }, cell: num("maxAlertsPerMonth") },
+  { header: "Requisições de API/mês", meta: { align: "right" }, cell: num("maxApiRequestsPerMonth") },
+  { header: "Canais/mês", meta: { align: "right" }, cell: num("maxChannelsPerMonth") },
+  {
+    header: "Aviso em",
+    meta: { align: "right" },
+    cell: ({ row }) => formatPercent(row.original.softLimitPercentage),
+  },
+  {
+    header: "Bloqueio em",
+    meta: { align: "right" },
+    cell: ({ row }) => formatPercent(row.original.hardLimitPercentage),
+  },
   {
     header: "Situação",
     cell: ({ row }) => (

@@ -1,11 +1,12 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ChevronLeft } from "lucide-react";
 import { useAlertWindow, type AlertWindow, type Signal } from "@/api/alerts";
 import { useAllRegions, useRegionByCode } from "@/api/riskCatalog";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageHeader } from "@/components/PageHeader";
+import { eventTypeLabel } from "@/lib/labels";
 import { ShortId } from "@/components/ShortId";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TenantName } from "@/components/TenantName";
@@ -31,10 +32,11 @@ const SOURCE_LABELS: Record<string, string> = {
 const signalColumns: ColumnDef<Signal, unknown>[] = [
   { header: "Horário", cell: ({ row }) => <DateTime value={row.original.timestamp} seconds /> },
   { header: "Fonte", cell: ({ row }) => SOURCE_LABELS[row.original.source] ?? row.original.source },
-  { header: "Tipo de risco", accessorKey: "riskType" },
+  { header: "Tipo de risco", cell: ({ row }) => eventTypeLabel(row.original.riskType) },
   {
     header: "Score",
-    cell: ({ row }) => <span className="tabular-nums">{formatScore(row.original.riskScore)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatScore(row.original.riskScore),
   },
   {
     header: "Evento detectado",
@@ -62,14 +64,7 @@ export function AlertDetailPage() {
   useAllRegions();
   const regions = useRegionByCode();
 
-  const back = (
-    <Link
-      to="/alerts"
-      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-    >
-      <ChevronLeft className="size-4" aria-hidden /> Alertas
-    </Link>
-  );
+  const back = <Breadcrumbs current="Janela de alerta" />;
   if (q.error) {
     return (
       <>
@@ -95,9 +90,8 @@ export function AlertDetailPage() {
 
   return (
     <>
-      {back}
       <PageHeader
-        title={`${w.riskType} · ${w.region}`}
+        title={`${eventTypeLabel(w.riskType)} · ${w.region}`}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge value={w.status} />
@@ -127,28 +121,30 @@ export function AlertDetailPage() {
                   <dt className="text-xs text-muted-foreground">Sinais</dt>
                   <dd className="tabular-nums">{formatNumber(w.signalCount)}</dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">Tenant</dt>
-                  <dd>
+                  <dd className="[&>*]:max-w-full">
                     <TenantName id={w.tenantId} />
                   </dd>
                 </div>
               </dl>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="overflow-hidden">
             <CardHeader>
-              <CardTitle>Sinais</CardTitle>
+              <div>
+                <CardTitle>Sinais</CardTitle>
+                <CardDescription>Eventos que somaram score nesta janela.</CardDescription>
+              </div>
             </CardHeader>
-            <CardContent>
-              <DataTable
-                columns={signalColumns}
-                data={toPaged({ items: signals, totalItems: signals.length, totalPages: 1 })}
-                emptyMessage="A janela não recebeu sinais."
-                rowKey={(s, i) => `${s.eventId}-${i}`}
-                caption="Sinais da janela"
-              />
-            </CardContent>
+            <DataTable
+              embedded
+              columns={signalColumns}
+              data={toPaged({ items: signals, totalItems: signals.length, totalPages: 1 })}
+              emptyMessage="A janela não recebeu sinais."
+              rowKey={(s, i) => `${s.eventId}-${i}`}
+              caption="Sinais da janela"
+            />
           </Card>
           <Card>
             <CardHeader>

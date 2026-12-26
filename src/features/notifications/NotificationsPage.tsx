@@ -1,4 +1,5 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { BellRing, Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -29,7 +30,11 @@ export function NotificationsPage() {
         title="Notificações"
         description="Tentativas de entrega de uma notificação. O channels não tem listagem geral: consulte por eventId."
       />
-      <form onSubmit={submit} className="mb-6 flex flex-wrap items-end gap-3" role="search">
+      <form
+        onSubmit={submit}
+        className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border bg-surface p-3"
+        role="search"
+      >
         <Field label="eventId ou id da janela de alerta" htmlFor="notif-q" className="w-full max-w-xl">
           <Input
             id="notif-q"
@@ -40,13 +45,30 @@ export function NotificationsPage() {
             autoComplete="off"
           />
         </Field>
-        <Button type="submit">Consultar</Button>
+        <Button type="submit">
+          <Search aria-hidden /> Consultar
+        </Button>
       </form>
       {eventIds.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Cole o <code className="font-mono">eventId</code> de uma notificação, ou o id de uma janela de
-          alerta para ver as entregas dos três níveis de escalonamento.
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-12 text-center">
+          <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
+            <BellRing className="size-5" aria-hidden />
+          </span>
+          <div className="max-w-md space-y-1">
+            <p className="font-medium">Consulte uma notificação</p>
+            <p className="text-sm text-muted-foreground">
+              Cole o <code className="font-mono text-xs">eventId</code> de uma notificação, ou o id de uma
+              janela de alerta para ver as entregas dos três níveis de escalonamento.
+            </p>
+          </div>
+          <Link
+            to="/alerts"
+            search={{ status: "Triggered" }}
+            className="text-sm text-primary hover:underline"
+          >
+            Ou abra um alerta disparado e veja as entregas no detalhe
+          </Link>
+        </div>
       ) : (
         <div className="space-y-6">
           {eventIds.map((id, i) => (

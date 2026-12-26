@@ -11,6 +11,7 @@ import { formatDateTime } from "@/lib/format";
 import { circlePolygon, type LatLon } from "@/lib/geo";
 
 import { REGION_RAMP, type DrawMode } from "./mapShared";
+import { cn } from "@/lib/cn";
 
 export interface MapViewProps {
   regions: Region[];
@@ -179,7 +180,7 @@ export default function MapView(props: MapViewProps) {
       {mode === "polygon" &&
         polygon.map((p, i) => (
           <Marker key={i} latitude={p.latitude} longitude={p.longitude}>
-            <span className="block size-3 rounded-full border-2 border-white bg-orange-700 shadow" />
+            <span className="block size-3 rounded-full border-2 border-white bg-[var(--color-series-2)] shadow" />
           </Marker>
         ))}
       {showResults &&
@@ -196,7 +197,12 @@ export default function MapView(props: MapViewProps) {
                   e.stopPropagation();
                   onSelectResult(r.collectionId);
                 }}
-                className={`block cursor-pointer rounded-full border-2 border-white shadow ${selectedResult === r.collectionId ? "size-5 bg-red-600" : "size-3.5 bg-[#257de0]"}`}
+                aria-pressed={selectedResult === r.collectionId}
+                className={cn(
+                  "block size-3.5 cursor-pointer rounded-full border-2 border-white bg-[var(--color-series-1)] shadow transition-transform hover:scale-125 focus-visible:outline-offset-2",
+                  // Selecionado: maior e com anel, sem trocar de cor (vermelho é reservado a estado crítico).
+                  selectedResult === r.collectionId && "size-5 ring-3 ring-[var(--color-series-1)]/40",
+                )}
               />
             </Marker>
           );

@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useEffect, useRef, useState } from "react";
 import type { MetricCount } from "@/api/reporting";
 import { EmptyState } from "./states";
 import { formatNumber } from "@/lib/format";
@@ -39,6 +40,20 @@ const tooltipProps = {
 } as const;
 
 type Format = (n: number) => string;
+
+/** Largura do contêiner, para os rótulos das barras não espremerem o gráfico em telas estreitas. */
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
 
 /** Tabela equivalente ao gráfico (leitura exata e leitores de tela). */
 function TableView({
@@ -178,12 +193,15 @@ export function CountBarChart({
   maxItems?: number;
   categoryWidth?: number;
 }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
   if (data.length === 0) return <EmptyState message="Sem dados no período." />;
   const sorted = order === "desc" ? [...data].sort((a, b) => b.count - a.count) : data;
   const shown = maxItems ? sorted.slice(0, maxItems) : sorted;
+  // No máximo 38% da largura para os rótulos: o resto é das barras.
+  const labelWidth = width ? Math.min(categoryWidth, Math.max(72, width * 0.38)) : categoryWidth;
   return (
     <figure>
-      <div style={{ height: Math.max(shown.length * 32 + 8, 72) }} role="img" aria-label={label}>
+      <div ref={ref} style={{ height: Math.max(shown.length * 32 + 8, 72) }} role="img" aria-label={label}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={shown}
@@ -198,7 +216,7 @@ export function CountBarChart({
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              width={categoryWidth}
+              width={labelWidth}
             />
             <Tooltip
               {...tooltipProps}

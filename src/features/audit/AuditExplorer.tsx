@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { differenceInMilliseconds, subDays } from "date-fns";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { ChevronRight, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   AUDIT_EVENT_TYPES,
@@ -17,6 +17,7 @@ import { JsonView } from "@/components/JsonView";
 import { ShortId } from "@/components/ShortId";
 import { TenantName } from "@/components/TenantName";
 import { ErrorState, fieldErrors } from "@/components/states";
+import { Notice } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
@@ -118,7 +119,7 @@ export function AuditExplorer({
           </span>
         ),
       },
-      { header: "Serviço", accessorKey: "sourceService" },
+      { header: "Serviço", accessorKey: "sourceService", meta: { muted: true } },
       {
         header: "Recurso",
         cell: ({ row }) => (
@@ -127,7 +128,11 @@ export function AuditExplorer({
           </span>
         ),
       },
-      { header: "Registrado em", cell: ({ row }) => <DateTime value={row.original.recordedAt} seconds /> },
+      {
+        header: "Registrado em",
+        meta: { muted: true },
+        cell: ({ row }) => <DateTime value={row.original.recordedAt} seconds />,
+      },
     ],
     [],
   );
@@ -210,8 +215,13 @@ function AuditFilterForm({
     onChange(Object.fromEntries(TEXT_FILTERS.map(([k]) => [k, text[k]?.trim() || undefined])));
   }
 
+  const activeText = TEXT_FILTERS.filter(([k]) => filters[k]).length;
   return (
-    <form onSubmit={apply} className="space-y-3 rounded-lg border bg-surface p-4">
+    <form
+      onSubmit={apply}
+      className="min-w-0 rounded-lg border bg-surface p-3"
+      aria-label="Filtros da auditoria"
+    >
       <div className="flex flex-wrap items-end gap-3">
         {!fixedScope && (
           <Field label="Escopo (X-Tenant-Id)" htmlFor="au-scope" className="min-w-64">
@@ -287,22 +297,34 @@ function AuditFilterForm({
           </Select>
         </Field>
       </div>
-      <div className="flex flex-wrap items-end gap-3">
-        {TEXT_FILTERS.map(([key, label, placeholder]) => (
-          <Field key={key} label={label} htmlFor={`au-${key}`} error={fieldErrors(apiError, key)}>
-            <Input
-              id={`au-${key}`}
-              value={text[key] ?? ""}
-              placeholder={placeholder}
-              spellCheck={false}
-              onChange={(e) => setText((t) => ({ ...t, [key]: e.target.value }))}
-            />
-          </Field>
-        ))}
-        <Button type="submit" variant="outline">
-          Aplicar
-        </Button>
-      </div>
+      {/* Os filtros por texto ficam recolhidos: a maioria das consultas usa só escopo, período e tipo. */}
+      <details className="group mt-3 border-t pt-3" open={activeText > 0}>
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded text-xs font-medium text-muted-foreground select-none hover:text-foreground">
+          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+          Mais filtros
+          {activeText > 0 && (
+            <span className="rounded bg-accent px-1.5 text-[11px] text-accent-foreground tabular-nums">
+              {activeText} ativo{activeText > 1 ? "s" : ""}
+            </span>
+          )}
+        </summary>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          {TEXT_FILTERS.map(([key, label, placeholder]) => (
+            <Field key={key} label={label} htmlFor={`au-${key}`} error={fieldErrors(apiError, key)}>
+              <Input
+                id={`au-${key}`}
+                value={text[key] ?? ""}
+                placeholder={placeholder}
+                spellCheck={false}
+                onChange={(e) => setText((t) => ({ ...t, [key]: e.target.value }))}
+              />
+            </Field>
+          ))}
+          <Button type="submit" variant="outline">
+            Aplicar
+          </Button>
+        </div>
+      </details>
     </form>
   );
 }
@@ -324,17 +346,13 @@ function AuditRecordDetail({ scope, id }: { scope: string; id: string }) {
   return (
     <div className="space-y-4 text-sm">
       {integrityVerified ? (
-        <p className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-          <ShieldCheck className="size-4" aria-hidden /> Integridade verificada
-        </p>
+        <Notice tone="success" icon={ShieldCheck}>
+          Integridade verificada
+        </Notice>
       ) : (
-        <p
-          role="alert"
-          className="flex items-center gap-2 rounded-md border border-red-400 bg-red-50 px-3 py-2 font-medium text-red-800 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
-        >
-          <ShieldAlert className="size-4" aria-hidden /> Falha na verificação de integridade: o registro pode
-          ter sido adulterado.
-        </p>
+        <Notice tone="danger" icon={ShieldAlert} role="alert" className="font-medium">
+          Falha na verificação de integridade: o registro pode ter sido adulterado.
+        </Notice>
       )}
       <dl className="grid grid-cols-[9rem_1fr] gap-x-3 gap-y-2">
         <dt className="text-muted-foreground">Tipo</dt>

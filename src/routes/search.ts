@@ -15,7 +15,12 @@ export const pagination = { page, pageSize };
 
 export const DEFAULT_PAGE_SIZE = 10;
 
-export const tenantsSearch = z.object({ ...pagination, status: opt(z.enum(TENANT_STATUSES)) });
+export const tenantsSearch = z.object({
+  ...pagination,
+  status: opt(z.enum(TENANT_STATUSES)),
+  /** Busca por nome, região ou id, sobre a lista completa de tenants (já carregada em cache). */
+  q: text,
+});
 
 export const tenantDetailSearch = z.object({
   tab: opt(z.enum(["summary", "quota", "reports", "audit"])),

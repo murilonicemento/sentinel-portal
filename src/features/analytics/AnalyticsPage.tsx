@@ -9,13 +9,14 @@ import { SEVERITY_LEVELS } from "@/api/riskCatalog";
 import { MAX_QUOTA_TENANTS, useAllPlans, useAllTenants, useQuotas } from "@/api/tenantsBilling";
 import { CountBarChart, ShareChart, TimeSeriesChart } from "@/components/charts";
 import { PageHeader } from "@/components/PageHeader";
-import { Stat } from "@/components/Stat";
+import { Kpi, KpiStrip } from "@/components/Kpi";
 import { statusLabel } from "@/components/StatusBadge";
 import { ErrorState } from "@/components/states";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/cn";
+import { Segmented } from "@/components/ui/segmented";
 import { formatNumber, formatPercent, formatRatio, formatScore } from "@/lib/format";
+import { eventTypeLabel } from "@/lib/labels";
 import { fillDailySeries, orderBy } from "@/lib/series";
 import { ANALYTICS_PERIODS, DEFAULT_ANALYTICS_PERIOD } from "@/routes/search";
 
@@ -47,6 +48,8 @@ export function AnalyticsPage() {
 
   const report = usePlatformAnalytics(activeIds, filters, !!tenants.data && !tooMany);
   const stats = useEventStatistics(filters.StartDate, filters.EndDate);
+  // Período anterior do mesmo tamanho, para a tendência dos eventos detectados (uma chamada só).
+  const previousStats = useEventStatistics(subDays(range.from, days).toISOString(), filters.StartDate);
   const r = report.data;
   const pendingReport = !r && (tenants.isPending || report.isPending) && !tooMany;
   const attempts = r ? r.successfulDeliveries + r.failedDeliveries : 0;
@@ -57,26 +60,14 @@ export function AnalyticsPage() {
         title="Painel analítico"
         description="Eventos, alertas e entregas de todos os tenants ativos, somados no período."
         actions={
-          <div role="group" aria-label="Período" className="inline-flex rounded-md border bg-surface p-0.5">
-            {ANALYTICS_PERIODS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={d === days}
-                onClick={() =>
-                  void navigate({ search: { days: d === DEFAULT_ANALYTICS_PERIOD ? undefined : d } })
-                }
-                className={cn(
-                  "rounded px-3 py-1.5 text-sm",
-                  d === days
-                    ? "bg-primary font-medium text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {d} dias
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Período"
+            value={days}
+            options={ANALYTICS_PERIODS.map((d) => ({ value: d, label: `${d} dias` }))}
+            onChange={(d) =>
+              void navigate({ search: { days: d === DEFAULT_ANALYTICS_PERIOD ? undefined : d } })
+            }
+          />
         }
       />
 
@@ -96,14 +87,34 @@ export function AnalyticsPage() {
       ) : null}
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <Stat
+        <KpiStrip>
+          <Kpi
+            label="Eventos detectados"
+            value={formatNumber(stats.data?.totalEvents)}
+            trend={
+              stats.data && previousStats.data
+                ? {
+                    current: stats.data.totalEvents ?? 0,
+                    previous: previousStats.data.totalEvents ?? 0,
+                    label: `vs. ${days} dias anteriores`,
+                  }
+                : undefined
+            }
+            loading={stats.isPending}
+          />
+          <Kpi
             label="Eventos processados"
             value={formatNumber(r?.processedEvents)}
+            hint="Pelo reporting, nos tenants ativos"
             loading={pendingReport}
           />
-          <Stat label="Alertas" value={formatNumber(r?.alertCount)} loading={pendingReport} />
-          <Stat
+          <Kpi
+            label="Alertas"
+            value={formatNumber(r?.alertCount)}
+            hint="Janelas abertas no período"
+            loading={pendingReport}
+          />
+          <Kpi
             label="Entregas com sucesso"
             value={attempts ? formatRatio(r!.successfulDeliveries / attempts) : "—"}
             hint={
@@ -113,18 +124,19 @@ export function AnalyticsPage() {
             }
             loading={pendingReport}
           />
-          <Stat
+          <Kpi
             label="Score médio de risco"
             value={formatScore(r?.averageRiskScore)}
             hint={r?.maxRiskScore != null ? `Máximo ${formatScore(r.maxRiskScore)}` : undefined}
             loading={pendingReport}
           />
-          <Stat
+          <Kpi
             label="Tenants ativos"
             value={formatNumber(tenants.data ? active.length : undefined)}
+            hint="Somados neste painel"
             loading={tenants.isPending}
           />
-        </div>
+        </KpiStrip>
 
         <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
           <ChartCard
@@ -143,10 +155,13 @@ export function AnalyticsPage() {
           >
             {stats.data && (
               <CountBarChart
-                data={Object.entries(stats.data.totalByType ?? {}).map(([key, count]) => ({ key, count }))}
+                data={Object.entries(stats.data.totalByType ?? {}).map(([key, count]) => ({
+                  key: eventTypeLabel(key),
+                  count,
+                }))}
                 label="Tipo de evento"
                 valueLabel="Eventos"
-                categoryWidth={96}
+                categoryWidth={124}
               />
             )}
           </ChartCard>

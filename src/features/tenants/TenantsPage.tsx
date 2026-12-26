@@ -1,13 +1,16 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useMemo } from "react";
-import { TENANT_STATUSES, usePlanNames, useTenants, type Tenant } from "@/api/tenantsBilling";
+import { Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { TENANT_STATUSES, useAllTenants, usePlanNames, useTenants, type Tenant } from "@/api/tenantsBilling";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { FilterBar } from "@/components/FilterBar";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { fieldErrors } from "@/components/states";
-import { Field, Select } from "@/components/ui/input";
+import { Field, Input, Select } from "@/components/ui/input";
+import { matchesQuery, paginateLocal } from "@/lib/search";
 import { DEFAULT_PAGE_SIZE } from "@/routes/search";
 
 const route = getRouteApi("/app/tenants");
@@ -17,8 +20,24 @@ export function TenantsPage() {
   const navigate = route.useNavigate();
   const page = search.page ?? 1;
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE;
-  const q = useTenants(page, pageSize, search.status);
+  const searching = !!search.q;
+  // Sem busca, a paginação é do servidor. Com busca, filtra a lista completa (a mesma que alimenta os
+  // nomes de tenant em todo o portal) e pagina aqui.
+  const server = useTenants(page, pageSize, search.status);
+  const all = useAllTenants();
   const plans = usePlanNames();
+  const [draft, setDraft] = useState(search.q ?? "");
+  const q = searching ? all : server;
+  const data = useMemo(() => {
+    if (!searching) return server.data;
+    if (!all.data) return undefined;
+    const term = search.q ?? "";
+    const items = all.data.items
+      .filter((t) => !search.status || t.status === search.status)
+      .filter((t) => matchesQuery(term, [t.name, t.region, t.id]))
+      .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "pt-BR"));
+    return paginateLocal(items, page, pageSize);
+  }, [searching, server.data, all.data, search.q, search.status, page, pageSize]);
 
   const columns = useMemo<ColumnDef<Tenant, unknown>[]>(
     () => [
@@ -28,7 +47,8 @@ export function TenantsPage() {
           <Link
             to="/tenants/$tenantId"
             params={{ tenantId: row.original.id }}
-            className="font-medium hover:underline"
+            className="inline-block max-w-72 truncate align-bottom font-medium hover:underline"
+            title={row.original.name ?? undefined}
           >
             {row.original.name}
           </Link>
@@ -36,7 +56,7 @@ export function TenantsPage() {
       },
       { header: "Status", cell: ({ row }) => <StatusBadge value={row.original.status} /> },
       { header: "Região", accessorKey: "region" },
-      { header: "Fuso", accessorKey: "timeZone" },
+      { header: "Fuso", accessorKey: "timeZone", meta: { muted: true } },
       {
         header: "Plano",
         cell: ({ row }) =>
@@ -44,6 +64,7 @@ export function TenantsPage() {
       },
       {
         header: "Criado em",
+        meta: { muted: true },
         cell: ({ row }) => <DateTime value={row.original.createdAt} timeZone={row.original.timeZone} />,
       },
     ],
@@ -52,8 +73,44 @@ export function TenantsPage() {
 
   return (
     <>
-      <PageHeader title="Tenants" description="Ordenados por nome." />
-      <div className="mb-4 flex flex-wrap gap-3">
+      <PageHeader title="Tenants" description="Organizações clientes da plataforma, ordenadas por nome." />
+      <FilterBar
+        className="mb-4"
+        activeCount={(search.status ? 1 : 0) + (search.q ? 1 : 0)}
+        onClear={() => {
+          setDraft("");
+          void navigate({ search: {} });
+        }}
+        note={
+          searching && all.data?.truncated
+            ? "A busca considera os primeiros 1.000 tenants por nome."
+            : undefined
+        }
+      >
+        <Field label="Buscar" htmlFor="tenant-q" className="min-w-64 grow sm:grow-0">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle-foreground"
+              aria-hidden
+            />
+            <Input
+              id="tenant-q"
+              type="search"
+              className="w-full pl-8 sm:w-72"
+              placeholder="Nome, região ou id"
+              value={draft}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => {
+                setDraft(e.target.value);
+                void navigate({
+                  search: (prev) => ({ ...prev, q: e.target.value.trim() || undefined, page: undefined }),
+                  replace: true,
+                });
+              }}
+            />
+          </div>
+        </Field>
         <Field label="Status" htmlFor="tenant-status" error={fieldErrors(q.error, "status")}>
           <Select
             id="tenant-status"
@@ -76,18 +133,20 @@ export function TenantsPage() {
             ))}
           </Select>
         </Field>
-      </div>
+      </FilterBar>
       <DataTable
         columns={columns}
-        data={q.data}
+        data={data}
         isLoading={q.isPending}
         isFetching={q.isFetching}
         error={q.error}
         onRetry={() => void q.refetch()}
         emptyMessage={
-          search.status
-            ? `Nenhum tenant com status ${statusLabel(search.status).toLowerCase()}.`
-            : "Nenhum tenant cadastrado."
+          search.q
+            ? `Nenhum tenant corresponde a “${search.q}”.`
+            : search.status
+              ? `Nenhum tenant com status ${statusLabel(search.status).toLowerCase()}.`
+              : "Nenhum tenant cadastrado."
         }
         rowKey={(t) => t.id}
         caption="Tenants"

@@ -74,6 +74,28 @@ describe("Tenants", () => {
     expect(statuses).toContain("Suspended");
   });
 
+  it("busca por nome sem acento sobre a lista completa e vai para a URL", async () => {
+    const other = {
+      ...tenant,
+      id: "1b0f3c5e-2d47-4f0e-9c52-6f1d2a7b9e11",
+      name: "Prefeitura de Recife",
+      region: "PE-RECIFE",
+    };
+    server.use(http.get(TENANTS, () => pageOf([tenant, other])));
+    const { router } = renderApp("/tenants");
+    const table = await screen.findByRole("table", { name: "Tenants" });
+    await within(table).findByRole("link", { name: other.name });
+    await userEvent.type(screen.getByLabelText("Buscar"), "petropolis");
+    await waitFor(() =>
+      expect(within(table).queryByRole("link", { name: other.name })).not.toBeInTheDocument(),
+    );
+    expect(within(table).getByRole("link", { name: tenant.name })).toBeInTheDocument();
+    expect(router.state.location.search).toMatchObject({ q: "petropolis" });
+    await userEvent.click(screen.getByRole("button", { name: /Limpar filtros/ }));
+    expect(await within(table).findByRole("link", { name: other.name })).toBeInTheDocument();
+    expect(screen.getByLabelText("Buscar")).toHaveValue("");
+  });
+
   it("paginação do servidor usa page e pageSize da URL", async () => {
     let query = "";
     server.use(

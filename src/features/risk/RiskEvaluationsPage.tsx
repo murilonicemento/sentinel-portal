@@ -1,9 +1,11 @@
+import { Search } from "lucide-react";
 import { getRouteApi } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useState, type FormEvent } from "react";
 import { useEvaluations, type RiskEvaluation } from "@/api/riskEvaluation";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { FilterBar } from "@/components/FilterBar";
 import { PageHeader } from "@/components/PageHeader";
 import { ShortId } from "@/components/ShortId";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -19,7 +21,8 @@ export const evaluationColumns: ColumnDef<RiskEvaluation, unknown>[] = [
   { header: "Horário", cell: ({ row }) => <DateTime value={row.original.timestamp} /> },
   {
     header: "Score",
-    cell: ({ row }) => <span className="tabular-nums">{formatScore(row.original.score)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatScore(row.original.score),
   },
   { header: "Nível", cell: ({ row }) => <StatusBadge value={row.original.level} /> },
   {
@@ -74,29 +77,33 @@ export function RiskEvaluationsPage() {
         title="Avaliações de risco"
         description="Avaliações de uma célula de 1 grau, das mais novas para as mais antigas."
       />
-      <form onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3">
-        <Field label="Latitude (inteira)" htmlFor="ev-lat" error={formError ? [formError] : undefined}>
-          <Input
-            id="ev-lat"
-            inputMode="decimal"
-            value={lat}
-            onChange={(e) => setLat(e.target.value)}
-            placeholder="-22"
-          />
-        </Field>
-        <Field label="Longitude (inteira)" htmlFor="ev-lon">
-          <Input
-            id="ev-lon"
-            inputMode="decimal"
-            value={lon}
-            onChange={(e) => setLon(e.target.value)}
-            placeholder="-43"
-          />
-        </Field>
-        <Button type="submit">Consultar</Button>
-        <p className="pb-2 text-xs text-muted-foreground">
-          Coordenadas decimais são truncadas para a célula.
-        </p>
+      <form onSubmit={submit} className="mb-4">
+        <FilterBar
+          label="Célula consultada"
+          note="Coordenadas decimais são truncadas para a célula de 1 grau (−22,9 vira −22)."
+        >
+          <Field label="Latitude (inteira)" htmlFor="ev-lat" error={formError ? [formError] : undefined}>
+            <Input
+              id="ev-lat"
+              inputMode="decimal"
+              value={lat}
+              onChange={(e) => setLat(e.target.value)}
+              placeholder="-22"
+            />
+          </Field>
+          <Field label="Longitude (inteira)" htmlFor="ev-lon">
+            <Input
+              id="ev-lon"
+              inputMode="decimal"
+              value={lon}
+              onChange={(e) => setLon(e.target.value)}
+              placeholder="-43"
+            />
+          </Field>
+          <Button type="submit" className="mb-px">
+            <Search aria-hidden /> Consultar
+          </Button>
+        </FilterBar>
       </form>
       {!cell ? (
         <p className="text-sm text-muted-foreground">Informe uma célula, ou clique num ponto do mapa.</p>

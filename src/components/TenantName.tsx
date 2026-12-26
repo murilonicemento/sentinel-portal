@@ -12,12 +12,15 @@ export function TenantName({ id, link = true }: { id: string | null | undefined;
     <Link
       to="/tenants/$tenantId"
       params={{ tenantId: id }}
-      className="hover:underline"
+      className="inline-block max-w-64 truncate align-bottom hover:underline"
+      title={tenant.name ?? undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {tenant.name}
     </Link>
   ) : (
-    <span>{tenant.name}</span>
+    <span className="inline-block max-w-64 truncate align-bottom" title={tenant.name ?? undefined}>
+      {tenant.name}
+    </span>
   );
 }
