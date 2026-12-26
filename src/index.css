@@ -15,10 +15,10 @@
   --color-muted: #f0f2f5;
   --color-muted-foreground: #5b6472;
   /* Texto terciário (rótulos de eixo, metadados): só para texto >= 12px; contraste >= 4,5:1 em surface. */
-  --color-subtle-foreground: #6b7380;
+  --color-subtle-foreground: #626a77;
   --color-border: #e3e6eb;
   --color-border-strong: #cfd4db;
-  --color-input: #d3d8df;
+  --color-input: #868e9a;
   --color-ring: #0f766e;
   --color-primary: #0f766e;
   --color-primary-foreground: #ffffff;
@@ -74,7 +74,7 @@
     --color-subtle-foreground: #8a939e;
     --color-border: #2a3037;
     --color-border-strong: #3a414a;
-    --color-input: #3b424a;
+    --color-input: #6b747f;
     --color-ring: #2dd4bf;
     --color-primary: #2dd4bf;
     --color-primary-foreground: #04201d;

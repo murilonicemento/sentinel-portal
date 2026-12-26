@@ -19,6 +19,7 @@ const columns: ColumnDef<DeliveryAttempt, unknown>[] = [
   },
   {
     header: "Erro",
+    meta: { wrap: true },
     cell: ({ row }) =>
       row.original.errorMessage ? (
         // Mensagem de um provedor externo: só texto.

@@ -18,7 +18,7 @@ function mountScenarioPicker() {
   const box = document.createElement("div");
   box.setAttribute("role", "note");
   box.style.cssText =
-    "position:fixed;right:12px;bottom:12px;z-index:9999;display:flex;gap:8px;align-items:center;font:12px system-ui;background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;box-shadow:0 2px 6px #0002";
+    "position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;gap:8px;align-items:center;font:12px system-ui;background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;box-shadow:0 2px 6px #0002";
   const label = document.createElement("label");
   label.textContent = "API falsa · cenário";
   label.htmlFor = "sentinel-mock-scenario";

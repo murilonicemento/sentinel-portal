@@ -121,28 +121,30 @@ export function AlertDetailPage() {
                   <dt className="text-xs text-muted-foreground">Sinais</dt>
                   <dd className="tabular-nums">{formatNumber(w.signalCount)}</dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">Tenant</dt>
-                  <dd>
+                  <dd className="[&>*]:max-w-full">
                     <TenantName id={w.tenantId} />
                   </dd>
                 </div>
               </dl>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="overflow-hidden">
             <CardHeader>
-              <CardTitle>Sinais</CardTitle>
+              <div>
+                <CardTitle>Sinais</CardTitle>
+                <CardDescription>Eventos que somaram score nesta janela.</CardDescription>
+              </div>
             </CardHeader>
-            <CardContent>
-              <DataTable
-                columns={signalColumns}
-                data={toPaged({ items: signals, totalItems: signals.length, totalPages: 1 })}
-                emptyMessage="A janela não recebeu sinais."
-                rowKey={(s, i) => `${s.eventId}-${i}`}
-                caption="Sinais da janela"
-              />
-            </CardContent>
+            <DataTable
+              embedded
+              columns={signalColumns}
+              data={toPaged({ items: signals, totalItems: signals.length, totalPages: 1 })}
+              emptyMessage="A janela não recebeu sinais."
+              rowKey={(s, i) => `${s.eventId}-${i}`}
+              caption="Sinais da janela"
+            />
           </Card>
           <Card>
             <CardHeader>

@@ -163,7 +163,7 @@ export function DataTable<T>({
                         key={cell.id}
                         className={cn(
                           "h-11 px-3 py-2 align-middle first:pl-4 last:pr-4",
-                          meta?.wrap ? "min-w-48 max-w-96" : "whitespace-nowrap",
+                          meta?.wrap ? "min-w-36 max-w-96" : "whitespace-nowrap",
                           meta?.align === "right" && "text-right tabular-nums",
                           meta?.muted && "text-muted-foreground",
                         )}
@@ -224,7 +224,7 @@ export function Pagination({
           <span className="hidden sm:inline">Por página</span>
           <span className="sr-only sm:hidden">Itens por página</span>
           <select
-            className="h-7 cursor-pointer rounded-md border border-input bg-surface px-1.5 text-xs text-foreground hover:border-border-strong"
+            className="h-7 cursor-pointer rounded-md border border-input bg-surface px-1.5 text-xs text-foreground hover:border-muted-foreground"
             value={pageSize}
             onChange={(e) => onChange(1, Number(e.target.value))}
           >
