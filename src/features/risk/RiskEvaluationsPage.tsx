@@ -19,7 +19,8 @@ export const evaluationColumns: ColumnDef<RiskEvaluation, unknown>[] = [
   { header: "Horário", cell: ({ row }) => <DateTime value={row.original.timestamp} /> },
   {
     header: "Score",
-    cell: ({ row }) => <span className="tabular-nums">{formatScore(row.original.score)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatScore(row.original.score),
   },
   { header: "Nível", cell: ({ row }) => <StatusBadge value={row.original.level} /> },
   {

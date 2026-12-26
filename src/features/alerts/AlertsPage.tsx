@@ -5,12 +5,14 @@ import { ALERT_STATUSES, useAlertWindows, type AlertWindow } from "@/api/alerts"
 import { useAllRegions } from "@/api/riskCatalog";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { FilterBar } from "@/components/FilterBar";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { TenantName } from "@/components/TenantName";
 import { fieldErrors } from "@/components/states";
 import { Field, Select } from "@/components/ui/input";
 import { formatNumber, formatScore } from "@/lib/format";
+import { eventTypeLabel } from "@/lib/labels";
 import { DEFAULT_PAGE_SIZE } from "@/routes/search";
 
 const route = getRouteApi("/app/alerts");
@@ -33,27 +35,42 @@ export function AlertsPage() {
   const columns = useMemo<ColumnDef<AlertWindow, unknown>[]>(
     () => [
       {
-        header: "Aberta em",
+        header: "Região",
         cell: ({ row }) => (
-          <Link to="/alerts/$alertId" params={{ alertId: row.original.id }} className="hover:underline">
-            <DateTime value={row.original.openedAt} />
+          <Link
+            to="/alerts/$alertId"
+            params={{ alertId: row.original.id }}
+            className="font-medium hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {row.original.region}
           </Link>
         ),
       },
-      { header: "Região", accessorKey: "region" },
-      { header: "Tipo de risco", accessorKey: "riskType" },
-      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
+      { header: "Risco", cell: ({ row }) => eventTypeLabel(row.original.riskType) },
       { header: "Status", cell: ({ row }) => <StatusBadge value={row.original.status} /> },
-      { header: "Escalonamento", cell: ({ row }) => <StatusBadge value={row.original.escalationLevel} /> },
+      { header: "Nível", cell: ({ row }) => <StatusBadge value={row.original.escalationLevel} /> },
       {
         header: "Score final",
-        cell: ({ row }) => <span className="tabular-nums">{formatScore(row.original.finalRiskScore)}</span>,
+        meta: { align: "right" },
+        cell: ({ row }) => formatScore(row.original.finalRiskScore),
       },
       {
         header: "Sinais",
-        cell: ({ row }) => <span className="tabular-nums">{formatNumber(row.original.signalCount)}</span>,
+        meta: { align: "right" },
+        cell: ({ row }) => formatNumber(row.original.signalCount),
       },
-      { header: "Confirmada em", cell: ({ row }) => <DateTime value={row.original.confirmedAt} /> },
+      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
+      {
+        header: "Aberta em",
+        meta: { muted: true },
+        cell: ({ row }) => <DateTime value={row.original.openedAt} />,
+      },
+      {
+        header: "Confirmada em",
+        meta: { muted: true },
+        cell: ({ row }) => <DateTime value={row.original.confirmedAt} />,
+      },
     ],
     [],
   );
@@ -61,7 +78,12 @@ export function AlertsPage() {
   return (
     <>
       <PageHeader title="Alertas" description="Janelas de alerta, das mais novas para as mais antigas." />
-      <div className="mb-4 flex flex-wrap items-end gap-3">
+      <FilterBar
+        className="mb-4"
+        activeCount={(search.status && search.status !== "Triggered" ? 1 : 0) + (region ? 1 : 0)}
+        onClear={() => void navigate({ search: {} })}
+        note="A API de alertas exige um status ou uma região. Sem filtro, a lista mostra as janelas disparadas."
+      >
         <Field label="Status" htmlFor="al-status" error={fieldErrors(q.error, "status")}>
           <Select
             id="al-status"
@@ -99,8 +121,7 @@ export function AlertsPage() {
             ))}
           </Select>
         </Field>
-        <p className="pb-2 text-xs text-muted-foreground">A consulta exige um status ou uma região.</p>
-      </div>
+      </FilterBar>
       {needsFilter ? (
         <p className="text-sm text-muted-foreground">Escolha um status ou uma região.</p>
       ) : (

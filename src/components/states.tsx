@@ -35,10 +35,7 @@ export function ErrorState({
   return (
     <div role="alert" className={cn("flex flex-col items-center gap-2 py-8 text-center text-sm", className)}>
       <Icon
-        className={cn(
-          "size-6",
-          status === 403 || status === 404 ? "text-muted-foreground" : "text-red-600 dark:text-red-400",
-        )}
+        className={cn("size-6", status === 403 || status === 404 ? "text-muted-foreground" : "text-danger")}
         aria-hidden
       />
       <p className="font-medium">{title}</p>

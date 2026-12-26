@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { TENANT_STATUSES, usePlanNames, useTenants, type Tenant } from "@/api/tenantsBilling";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { FilterBar } from "@/components/FilterBar";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { fieldErrors } from "@/components/states";
@@ -28,7 +29,8 @@ export function TenantsPage() {
           <Link
             to="/tenants/$tenantId"
             params={{ tenantId: row.original.id }}
-            className="font-medium hover:underline"
+            className="inline-block max-w-72 truncate align-bottom font-medium hover:underline"
+            title={row.original.name ?? undefined}
           >
             {row.original.name}
           </Link>
@@ -36,7 +38,7 @@ export function TenantsPage() {
       },
       { header: "Status", cell: ({ row }) => <StatusBadge value={row.original.status} /> },
       { header: "Região", accessorKey: "region" },
-      { header: "Fuso", accessorKey: "timeZone" },
+      { header: "Fuso", accessorKey: "timeZone", meta: { muted: true } },
       {
         header: "Plano",
         cell: ({ row }) =>
@@ -44,6 +46,7 @@ export function TenantsPage() {
       },
       {
         header: "Criado em",
+        meta: { muted: true },
         cell: ({ row }) => <DateTime value={row.original.createdAt} timeZone={row.original.timeZone} />,
       },
     ],
@@ -52,8 +55,12 @@ export function TenantsPage() {
 
   return (
     <>
-      <PageHeader title="Tenants" description="Ordenados por nome." />
-      <div className="mb-4 flex flex-wrap gap-3">
+      <PageHeader title="Tenants" description="Organizações clientes da plataforma, ordenadas por nome." />
+      <FilterBar
+        className="mb-4"
+        activeCount={search.status ? 1 : 0}
+        onClear={() => void navigate({ search: {} })}
+      >
         <Field label="Status" htmlFor="tenant-status" error={fieldErrors(q.error, "status")}>
           <Select
             id="tenant-status"
@@ -76,7 +83,7 @@ export function TenantsPage() {
             ))}
           </Select>
         </Field>
-      </div>
+      </FilterBar>
       <DataTable
         columns={columns}
         data={q.data}

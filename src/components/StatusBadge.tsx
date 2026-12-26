@@ -109,7 +109,7 @@ export function StatusBadge({
     <span
       title={value}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset",
+        "inline-flex h-5 items-center gap-1.5 rounded-md px-1.5 text-xs leading-none font-medium whitespace-nowrap ring-1 ring-inset",
         toneClass[t],
         className,
       )}

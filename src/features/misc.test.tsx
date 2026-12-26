@@ -49,9 +49,14 @@ describe("Acesso", () => {
 describe("Visão geral", () => {
   it("monta os blocos com os exemplos do contrato", async () => {
     renderApp("/");
-    expect(await screen.findByText("Tenants · ativos")).toBeInTheDocument();
-    expect(screen.getByText("Alertas disparados agora")).toBeInTheDocument();
-    expect(screen.getByText("Eventos detectados nas últimas 24 h")).toBeInTheDocument();
+    expect(await screen.findByText("Tenants ativos")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Alertas disparados" })).toBeInTheDocument();
+    expect(screen.getByText("Eventos nas últimas 24 h")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Eventos por tipo · 24 h" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver alertas disparados/ })).toHaveAttribute(
+      "href",
+      "/alerts?status=Triggered",
+    );
     expect(await screen.findByText("Tenants perto do limite")).toBeInTheDocument();
   });
 });
@@ -65,11 +70,15 @@ describe("Eventos detectados", () => {
     );
     renderApp("/events");
     const table = await screen.findByRole("table", { name: "Eventos detectados" });
-    await within(table).findByText("Rainfall");
-    expect(screen.getByText("Filtrando os itens desta página")).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText("Tipo"), "Earthquake");
-    expect(within(table).queryByText("Rainfall")).not.toBeInTheDocument();
-    expect(within(table).getByText("Earthquake")).toBeInTheDocument();
+    // Os tipos chegam em inglês e aparecem em pt-BR.
+    await within(table).findByText("Chuva intensa");
+    const filters = screen.getByRole("group", { name: "Filtrar os itens desta página" });
+    await userEvent.selectOptions(within(filters).getByLabelText("Tipo"), "Earthquake");
+    expect(within(table).queryByText("Chuva intensa")).not.toBeInTheDocument();
+    expect(within(table).getByText("Terremoto")).toBeInTheDocument();
+    // Com um filtro ativo, "Limpar filtros" volta para a página inteira.
+    await userEvent.click(within(filters).getByRole("button", { name: /Limpar filtros/ }));
+    expect(await within(table).findByText("Chuva intensa")).toBeInTheDocument();
   });
 
   it("painel do evento leva às avaliações da célula truncada", async () => {

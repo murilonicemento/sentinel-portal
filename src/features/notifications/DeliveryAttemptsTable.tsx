@@ -14,17 +14,15 @@ const columns: ColumnDef<DeliveryAttempt, unknown>[] = [
   { header: "Status", cell: ({ row }) => <StatusBadge value={row.original.status} /> },
   {
     header: "Tentativas",
-    cell: ({ row }) => <span className="tabular-nums">{formatNumber(row.original.attemptCount)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatNumber(row.original.attemptCount),
   },
   {
     header: "Erro",
     cell: ({ row }) =>
       row.original.errorMessage ? (
         // Mensagem de um provedor externo: só texto.
-        <span
-          className="line-clamp-2 max-w-xs text-xs text-red-800 dark:text-red-300"
-          title={row.original.errorMessage}
-        >
+        <span className="line-clamp-2 max-w-xs text-xs text-danger" title={row.original.errorMessage}>
           {row.original.errorMessage}
         </span>
       ) : (

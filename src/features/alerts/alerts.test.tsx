@@ -98,7 +98,7 @@ describe("Detalhe do alerta", () => {
       }),
     );
     renderApp(`/alerts/${windowId}`);
-    expect(await screen.findByRole("heading", { name: "Flood · RJ-PETROPOLIS" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Inundação · RJ-PETROPOLIS" })).toBeInTheDocument();
     expect(await screen.findByText("alert:3fa85f6457174562b3fc2c963f66afa6:1")).toBeInTheDocument();
     expect(screen.getByText("alert:3fa85f6457174562b3fc2c963f66afa6:2")).toBeInTheDocument();
     expect(screen.queryByText("alert:3fa85f6457174562b3fc2c963f66afa6:3")).not.toBeInTheDocument();

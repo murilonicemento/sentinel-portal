@@ -5,6 +5,7 @@ import type { User } from "oidc-client-ts";
 import { safeReturnTo, userManager } from "./auth/oidc";
 import { createQueryClient } from "./api/queryClient";
 import { createAppRouter } from "./routes/router";
+import { Toaster } from "./components/ui/toast";
 import { TooltipProvider } from "./components/ui/tooltip";
 
 const queryClient = createQueryClient();
@@ -21,6 +22,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <RouterProvider router={router} />
+          <Toaster />
         </TooltipProvider>
       </QueryClientProvider>
     </AuthProvider>

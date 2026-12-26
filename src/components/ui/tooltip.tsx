@@ -1,16 +1,35 @@
 import * as T from "@radix-ui/react-tooltip";
 import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 export const TooltipProvider = T.Provider;
 
-export function Tooltip({ content, children }: { content: ReactNode; children: ReactNode }) {
+export function Tooltip({
+  content,
+  children,
+  mono,
+  side,
+  contentClassName,
+}: {
+  content: ReactNode;
+  children: ReactNode;
+  /** Ids e hashes: fonte mono e quebra em qualquer ponto. */
+  mono?: boolean;
+  side?: "top" | "right" | "bottom" | "left";
+  contentClassName?: string;
+}) {
   return (
-    <T.Root delayDuration={200}>
+    <T.Root delayDuration={250}>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
         <T.Content
-          sideOffset={4}
-          className="z-50 max-w-sm rounded-md bg-foreground px-2 py-1 font-mono text-xs break-all text-background shadow-md"
+          side={side}
+          sideOffset={6}
+          className={cn(
+            "z-50 max-w-sm animate-fade-in rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-[var(--shadow-overlay)]",
+            mono && "font-mono break-all",
+            contentClassName,
+          )}
         >
           {content}
         </T.Content>

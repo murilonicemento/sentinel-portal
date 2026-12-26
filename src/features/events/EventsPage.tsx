@@ -2,14 +2,16 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { subDays } from "date-fns";
 import { useMemo, useState } from "react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDetectedEvents, useEventStatistics, type DetectedEvent } from "@/api/ingestion";
 import { useTenantNames } from "@/api/tenantsBilling";
 import { DataTable } from "@/components/DataTable";
 import { DateTime } from "@/components/DateTime";
+import { FilterBar } from "@/components/FilterBar";
 import { PageHeader } from "@/components/PageHeader";
+import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
+import { domainLabel, eventTypeLabel } from "@/lib/labels";
 import { ShortId } from "@/components/ShortId";
-import { Stat } from "@/components/Stat";
 import { TenantName } from "@/components/TenantName";
 import { EmptyState, ErrorState, fieldErrors } from "@/components/states";
 import { LazyMiniMap } from "@/components/map/LazyMiniMap";
@@ -26,7 +28,7 @@ import {
 } from "@/lib/format";
 import { riskCell } from "@/lib/geo";
 import { DEFAULT_PAGE_SIZE } from "@/routes/search";
-import { SERIES } from "@/components/charts";
+import { CountBarChart } from "@/components/charts";
 
 const route = getRouteApi("/app/events");
 
@@ -61,23 +63,20 @@ export function EventsPage() {
   const columns = useMemo<ColumnDef<DetectedEvent, unknown>[]>(
     () => [
       { header: "Coletado em", cell: ({ row }) => <DateTime value={row.original.collectedAt} /> },
-      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
       {
-        header: "Domínio",
-        cell: ({ row }) =>
-          row.original.domain === "Climatic"
-            ? "Climático"
-            : row.original.domain === "Disaster"
-              ? "Desastre"
-              : row.original.domain,
+        header: "Tipo",
+        cell: ({ row }) => <span className="font-medium">{eventTypeLabel(row.original.eventType)}</span>,
       },
-      { header: "Tipo", accessorKey: "eventType" },
       {
         header: "Intensidade",
-        cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.intensity)}</span>,
+        meta: { align: "right" },
+        cell: ({ row }) => formatDecimal(row.original.intensity),
       },
+      { header: "Domínio", meta: { muted: true }, cell: ({ row }) => domainLabel(row.original.domain) },
+      { header: "Tenant", cell: ({ row }) => <TenantName id={row.original.tenantId} /> },
       {
         header: "Coordenadas",
+        meta: { muted: true },
         cell: ({ row }) => (
           <span className="font-mono text-xs tabular-nums">
             {formatCoordinate(row.original.latitude)}, {formatCoordinate(row.original.longitude)}
@@ -96,8 +95,12 @@ export function EventsPage() {
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-3">
-          <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border bg-surface p-3">
-            <legend className="px-1 text-xs text-muted-foreground">Filtrando os itens desta página</legend>
+          <FilterBar
+            label="Filtrar os itens desta página"
+            activeCount={[search.type, search.domain, search.tenant].filter(Boolean).length}
+            onClear={() => set({ type: undefined, domain: undefined, tenant: undefined })}
+            note="A ingestão não filtra eventos no servidor: estes filtros valem só para os itens da página carregada."
+          >
             <Field label="Tipo" htmlFor="ev-type">
               <Select
                 id="ev-type"
@@ -107,7 +110,7 @@ export function EventsPage() {
                 <option value="">Todos</option>
                 {[...new Set([...typesOnPage, ...(search.type ? [search.type] : [])])].map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {eventTypeLabel(t)}
                   </option>
                 ))}
               </Select>
@@ -137,15 +140,12 @@ export function EventsPage() {
                 ))}
               </Select>
             </Field>
-            <p className="pb-2 text-xs text-muted-foreground">
-              O servidor não filtra eventos: estes filtros valem só para os itens já carregados.
-            </p>
-          </fieldset>
+          </FilterBar>
           {search.event && q.data && !selected && (
-            <p role="note" className="rounded-md border bg-surface px-3 py-2 text-sm text-muted-foreground">
+            <Notice role="note">
               O evento <code className="font-mono">{search.event}</code> não está nesta página. A ingestão não
               busca evento por id; navegue pelas páginas (ordem do mais recente) para encontrá-lo.
-            </p>
+            </Notice>
           )}
           <DataTable
             columns={columns}
@@ -179,7 +179,9 @@ export function EventsPage() {
       <Sheet
         open={!!selected}
         onOpenChange={(open) => !open && set({ event: undefined })}
-        title={selected ? `${selected.eventType} · ${formatDecimal(selected.intensity)}` : "Evento"}
+        title={
+          selected ? `${eventTypeLabel(selected.eventType)} · ${formatDecimal(selected.intensity)}` : "Evento"
+        }
         description="Evento detectado"
       >
         {selected && <EventDetail event={selected} />}
@@ -206,9 +208,9 @@ function EventDetail({ event }: { event: DetectedEvent }) {
           <TenantName id={event.tenantId} />
         </dd>
         <dt className="text-muted-foreground">Domínio</dt>
-        <dd>{event.domain}</dd>
+        <dd>{domainLabel(event.domain)}</dd>
         <dt className="text-muted-foreground">Tipo</dt>
-        <dd>{event.eventType}</dd>
+        <dd>{eventTypeLabel(event.eventType)}</dd>
         <dt className="text-muted-foreground">Intensidade</dt>
         <dd className="tabular-nums">{formatDecimal(event.intensity)}</dd>
         <dt className="text-muted-foreground">Coletado em</dt>
@@ -222,7 +224,7 @@ function EventDetail({ event }: { event: DetectedEvent }) {
       </dl>
       <LazyMiniMap
         point={{ latitude: event.latitude, longitude: event.longitude }}
-        label={`Local do evento ${event.eventType}`}
+        label={`Local do evento ${eventTypeLabel(event.eventType)}`}
       />
       <Link
         to="/risk-evaluations"
@@ -252,9 +254,10 @@ function EventStatistics({
   const endDate = to ?? defaults.to;
   const invalid = initialDate > endDate;
   const q = useEventStatistics(invalid ? undefined : initialDate, invalid ? undefined : endDate);
-  const byType = Object.entries(q.data?.totalByType ?? {})
-    .map(([key, count]) => ({ key, count }))
-    .sort((a, b) => b.count - a.count);
+  const byType = Object.entries(q.data?.totalByType ?? {}).map(([key, count]) => ({
+    key: eventTypeLabel(key),
+    count,
+  }));
 
   return (
     <Card className="h-fit">
@@ -265,7 +268,7 @@ function EventStatistics({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
           <Field label="De" htmlFor="st-from" error={fieldErrors(q.error, "initialDate")}>
             <Input
               id="st-from"
@@ -292,68 +295,35 @@ function EventStatistics({
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3">
-              <Stat label="Eventos" value={formatNumber(q.data?.totalEvents)} loading={!q.data} />
-              <Stat
-                label="Intensidade média"
-                value={formatDecimal(q.data?.averageIntensity)}
-                loading={!q.data}
-              />
-              <Stat label="Mínima" value={formatDecimal(q.data?.minIntensity)} loading={!q.data} />
-              <Stat label="Máxima" value={formatDecimal(q.data?.maxIntensity)} loading={!q.data} />
-            </div>
+            <dl className="grid grid-cols-2 overflow-hidden rounded-md border [&>div]:-mr-px [&>div]:-mb-px [&>div]:border-r [&>div]:border-b [&>div]:p-3">
+              {(
+                [
+                  ["Eventos", formatNumber(q.data?.totalEvents)],
+                  ["Intensidade média", formatDecimal(q.data?.averageIntensity)],
+                  ["Mínima", formatDecimal(q.data?.minIntensity)],
+                  ["Máxima", formatDecimal(q.data?.maxIntensity)],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                    {q.data ? value : <Skeleton className="mt-1 h-5 w-14" />}
+                  </dd>
+                </div>
+              ))}
+            </dl>
             {q.data && byType.length === 0 && <EmptyState message="Nenhum evento no período." />}
             {byType.length > 0 && (
-              <figure>
-                <figcaption className="mb-1 text-xs font-medium text-muted-foreground">Por tipo</figcaption>
-                <div
-                  style={{ height: byType.length * 30 + 16 }}
-                  role="img"
-                  aria-label="Eventos por tipo no período"
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={byType}
-                      layout="vertical"
-                      margin={{ top: 0, right: 44, bottom: 0, left: 0 }}
-                    >
-                      <XAxis type="number" hide allowDecimals={false} />
-                      <YAxis
-                        type="category"
-                        dataKey="key"
-                        width={96}
-                        tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <Tooltip
-                        formatter={(v) => formatNumber(Number(v))}
-                        cursor={{ fill: "var(--color-muted)" }}
-                        contentStyle={{
-                          fontSize: 12,
-                          borderRadius: 6,
-                          border: "1px solid var(--color-border)",
-                          background: "var(--color-surface)",
-                          color: "var(--color-foreground)",
-                        }}
-                      />
-                      <Bar
-                        dataKey="count"
-                        name="Eventos"
-                        fill={SERIES[0]}
-                        radius={[0, 4, 4, 0]}
-                        maxBarSize={18}
-                        label={{
-                          position: "right",
-                          fontSize: 11,
-                          fill: "var(--color-foreground)",
-                          formatter: (v: unknown) => formatNumber(Number(v)),
-                        }}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </figure>
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Por tipo</p>
+                <CountBarChart
+                  data={byType}
+                  label="Eventos por tipo no período"
+                  keyLabel="Tipo"
+                  valueLabel="Eventos"
+                  categoryWidth={120}
+                />
+              </div>
             )}
           </>
         )}

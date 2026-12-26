@@ -1,11 +1,12 @@
-import { getRouteApi, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { getRouteApi } from "@tanstack/react-router";
 import { useTenant, useTenantQuota, usePlanNames, type Tenant } from "@/api/tenantsBilling";
 import { DateTime } from "@/components/DateTime";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageHeader } from "@/components/PageHeader";
 import { ShortId } from "@/components/ShortId";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ErrorState } from "@/components/states";
+import { Notice } from "@/components/ui/notice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +29,7 @@ export function TenantDetailPage() {
   if (tenant.error) {
     return (
       <>
-        <BackLink />
+        <Breadcrumbs current="Tenant" />
         <ErrorState error={tenant.error} onRetry={() => void tenant.refetch()} />
       </>
     );
@@ -54,7 +55,6 @@ export function TenantDetailPage() {
 
   return (
     <>
-      <BackLink />
       <PageHeader
         title={t?.name ?? "Tenant"}
         description={
@@ -123,17 +123,6 @@ export function TenantDetailPage() {
         </TabsContent>
       </Tabs>
     </>
-  );
-}
-
-function BackLink() {
-  return (
-    <Link
-      to="/tenants"
-      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-    >
-      <ChevronLeft className="size-4" aria-hidden /> Tenants
-    </Link>
   );
 }
 
@@ -217,12 +206,9 @@ function TenantQuotaPanel({ tenantId }: { tenantId: string }) {
         <StatusBadge value={quota.status} />
       </p>
       {quota.events.status === "HardLimit" && (
-        <p
-          role="note"
-          className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
-        >
+        <Notice tone="danger" role="note">
           A cota de eventos chegou ao limite de bloqueio: a ingestão recusa novas coletas deste tenant.
-        </p>
+        </Notice>
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <QuotaBar resource="events" quota={quota.events} />

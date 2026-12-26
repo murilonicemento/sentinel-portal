@@ -15,6 +15,8 @@ import { Stat } from "@/components/Stat";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { ErrorState, fieldErrors } from "@/components/states";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { toast } from "@/components/ui/toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
 import { describeError } from "@/api/errors";
@@ -45,6 +47,7 @@ export function TenantReports({
     setDownloadError(null);
     try {
       await exportReport(tenantId, filters, format);
+      toast(`Relatório em ${format.toUpperCase()} baixado`);
     } catch (e) {
       setDownloadError(e);
     } finally {
@@ -145,9 +148,9 @@ export function TenantReports({
         </CardHeader>
         <CardContent className="space-y-6">
           {downloadError != null && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            <Notice tone="danger" role="alert">
               Não foi possível baixar o relatório: {describeError(downloadError).title}
-            </p>
+            </Notice>
           )}
           <div className="flex flex-wrap gap-3">
             <Field label="De" htmlFor="rep-start" error={fieldErrors(analytics.error, "StartDate")}>

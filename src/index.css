@@ -8,19 +8,44 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-background: #f7f8fa;
+  /* Superfícies e texto: neutros frios; a marca (teal) fica para interação e foco. */
+  --color-background: #f6f7f9;
   --color-surface: #ffffff;
-  --color-foreground: #191919;
-  --color-muted: #f1f3f5;
-  --color-muted-foreground: #5c6370;
-  --color-border: #e2e5e9;
-  --color-input: #d4d8de;
+  --color-foreground: #14181f;
+  --color-muted: #f0f2f5;
+  --color-muted-foreground: #5b6472;
+  /* Texto terciário (rótulos de eixo, metadados): só para texto >= 12px; contraste >= 4,5:1 em surface. */
+  --color-subtle-foreground: #6b7380;
+  --color-border: #e3e6eb;
+  --color-border-strong: #cfd4db;
+  --color-input: #d3d8df;
   --color-ring: #0f766e;
   --color-primary: #0f766e;
   --color-primary-foreground: #ffffff;
-  --color-accent: #e6f2f1;
-  --color-sidebar: #10201f;
-  --color-sidebar-foreground: #d7e3e2;
+  --color-accent: #e7f3f1;
+  --color-accent-foreground: #0b5c56;
+
+  /* Navegação lateral: o mesmo plano da página, separado por borda (não um bloco escuro). */
+  --color-sidebar: #f6f7f9;
+  --color-sidebar-foreground: #3d4552;
+  --color-sidebar-active: #ffffff;
+
+  /* Texto de estado fora do StatusBadge (erros de campo, avisos). */
+  --color-danger: #b42318;
+  --color-danger-surface: #fef3f2;
+  --color-danger-border: #fecdca;
+  --color-warning: #8a4b00;
+  --color-warning-surface: #fffaeb;
+  --color-warning-border: #fedf89;
+  --color-success: #067647;
+  --color-success-surface: #ecfdf3;
+  --color-success-border: #abefc6;
+
+  /* Elevação: só o que flutua (menus, painéis, toasts) tem sombra de verdade. */
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04);
+  --shadow-overlay: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 2px 6px -2px rgb(16 24 40 / 0.08);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* Séries dos gráficos (paleta categórica validada, na ordem fixa). */
   --color-series-1: #257de0;
@@ -46,14 +71,31 @@
     --color-foreground: #e6e8eb;
     --color-muted: #22272d;
     --color-muted-foreground: #9aa3ad;
-    --color-border: #2d333a;
+    --color-subtle-foreground: #8a939e;
+    --color-border: #2a3037;
+    --color-border-strong: #3a414a;
     --color-input: #3b424a;
     --color-ring: #2dd4bf;
     --color-primary: #2dd4bf;
     --color-primary-foreground: #04201d;
     --color-accent: #12302d;
-    --color-sidebar: #0a1514;
-    --color-sidebar-foreground: #c9d6d5;
+    --color-accent-foreground: #7ee0d2;
+    --color-sidebar: #0e1113;
+    --color-sidebar-foreground: #b3bcc6;
+    --color-sidebar-active: #1d2227;
+
+    --color-danger: #fda29b;
+    --color-danger-surface: #2a1513;
+    --color-danger-border: #5c2420;
+    --color-warning: #fdd28a;
+    --color-warning-surface: #2a2010;
+    --color-warning-border: #5a4316;
+    --color-success: #75e0a7;
+    --color-success-surface: #0f2a1d;
+    --color-success-border: #1f5b3d;
+
+    --shadow-card: 0 0 0 0 transparent;
+    --shadow-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
 
     --color-series-1: #338ced;
     --color-series-2: #e76624;
@@ -76,6 +118,9 @@
     height: 100%;
   }
   body {
+    font-size: 14px;
+    line-height: 1.45;
+    font-feature-settings: "cv11", "ss01";
     background: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
@@ -84,6 +129,20 @@
   :focus-visible {
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  }
+  /* Animações são funcionais e discretas; com movimento reduzido, nenhuma. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -102,4 +161,43 @@
 }
 :root[data-theme="dark"] .maplibregl-ctrl-attrib a {
   color: var(--color-foreground);
+}
+
+/* Entrada de painéis e toasts (desligada com prefers-reduced-motion, acima). */
+@keyframes enter-from-right {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+@keyframes enter-from-left {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+@keyframes enter-up {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@theme {
+  --animate-enter-right: enter-from-right 180ms var(--ease-standard);
+  --animate-enter-left: enter-from-left 180ms var(--ease-standard);
+  --animate-enter-up: enter-up 160ms var(--ease-standard);
+  --animate-fade-in: fade-in 150ms ease-out;
+}
+@keyframes table-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
 }

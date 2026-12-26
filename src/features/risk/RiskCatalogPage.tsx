@@ -143,11 +143,13 @@ const criteriaColumns: ColumnDef<SeverityCriterion, unknown>[] = [
   { header: "Severidade", cell: ({ row }) => <StatusBadge value={row.original.severityLevel} /> },
   {
     header: "Mínimo",
-    cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.minValue)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatDecimal(row.original.minValue),
   },
   {
     header: "Máximo",
-    cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.maxValue)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatDecimal(row.original.maxValue),
   },
   { header: "Unidade", accessorKey: "unit" },
   { header: "Versão", cell: ({ row }) => `v${row.original.version}` },
@@ -389,7 +391,8 @@ const regionColumns: ColumnDef<Region, unknown>[] = [
   { header: "Descrição", cell: ({ row }) => row.original.description ?? "—" },
   {
     header: "Fator de ajuste",
-    cell: ({ row }) => <span className="tabular-nums">{formatDecimal(row.original.adjustmentFactor)}</span>,
+    meta: { align: "right" },
+    cell: ({ row }) => formatDecimal(row.original.adjustmentFactor),
   },
   {
     header: "Centro",
