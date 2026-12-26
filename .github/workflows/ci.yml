@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Typecheck, lint, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Só para a validação do build (src/config.ts); os valores reais vêm do config.js na subida.
+      VITE_OIDC_AUTHORITY: http://placeholder.invalid/realms/sentinel
+      VITE_OIDC_CLIENT_ID: sentinel-portal
+      VITE_API_BASE: /gateway/v1
+    steps:
+      - uses: actions/checkout@v4
+
+      # Versão do pnpm vem de "packageManager" no package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tipos gerados em dia com contracts/
+        run: |
+          pnpm api:types
+          git diff --exit-code -- src/api/generated \
+            || { echo "::error::src/api/generated difere de contracts/. Rode 'pnpm api:types' e faça commit."; exit 1; }
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Prettier
+        run: pnpm exec prettier --check .
+      - run: pnpm test
+
+      - name: Build
+        run: pnpm exec vite build
+
+      - name: Build sem o modo mock
+        run: |
+          if grep -rlE "mockServiceWorker|setupWorker|Keycloak falso" dist; then
+            echo "::error::Código do modo mock (pnpm dev:mock) entrou no build de produção."
+            exit 1
+          fi
+
+  docker:
+    name: Imagem Docker (build e smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build da imagem
+        run: docker build -t sentinel-portal:ci .
+
+      - name: Smoke test do nginx
+        run: |
+          docker run -d --name portal -p 8080:8080 \
+            -e PORTAL_OIDC_AUTHORITY=https://sso.example.com/realms/sentinel \
+            -e PORTAL_API_GATEWAY_URL=http://127.0.0.1:7000 \
+            sentinel-portal:ci
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+
+          fail() { echo "::error::$1"; docker logs portal; exit 1; }
+          headers=$(curl -fsSI http://localhost:8080/) || fail "o portal não respondeu"
+          echo "$headers"
+          echo "$headers" | grep -qi "^content-security-policy:.*connect-src 'self' https://sso.example.com" \
+            || fail "CSP ausente ou sem a origem do Keycloak"
+          echo "$headers" | grep -qi "^x-content-type-options: nosniff" || fail "X-Content-Type-Options ausente"
+
+          curl -fsS http://localhost:8080/config.js | grep -q 'VITE_OIDC_AUTHORITY: "https://sso.example.com/realms/sentinel"' \
+            || fail "config.js não foi gerado a partir das variáveis PORTAL_*"
+          curl -fsSI http://localhost:8080/config.js | grep -qi "^cache-control:.*no-store" || fail "config.js sem no-store"
+          curl -fsS -o /dev/null http://localhost:8080/tenants/qualquer || fail "rota da SPA não cai no index.html"
+
+          mjs=$(docker exec portal sh -c 'ls /usr/share/nginx/html/assets/*.mjs 2>/dev/null | head -1')
+          if [ -n "$mjs" ]; then
+            curl -fsSI "http://localhost:8080/assets/$(basename "$mjs")" | grep -qi "^content-type: text/javascript" \
+              || fail ".mjs não é servido como text/javascript (worker do MapLibre)"
+          fi
+
+      - if: always()
+        run: docker rm -f portal || true

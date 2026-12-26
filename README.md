@@ -136,3 +136,16 @@ Enquanto a API não oferece estes recursos (guia, seção 12), o portal se vira 
   níveis.
 - **GET de plano por id:** o nome do plano vem da lista de planos em cache.
 - **Momento do escalonamento:** a janela não informa quando escalonou; a linha do tempo mostra só o nível.
+
+## CI
+
+`.github/workflows/ci.yml` roda em todo PR e em push na `main`:
+
+- **check:**
+  - confere que `src/api/generated/` está em dia com `contracts/`;
+  - roda typecheck, ESLint, Prettier, Vitest e o build;
+  - falha se código do modo mock entrar no `dist/`.
+- **docker:** builda a imagem, sobe o container e confere a CSP com a origem do Keycloak, o `config.js` gerado e sem
+  cache, o fallback da SPA e o tipo do `.mjs` do worker do MapLibre.
+
+Os testes E2E (Playwright) não rodam na CI, porque precisam do compose do sentinel.
