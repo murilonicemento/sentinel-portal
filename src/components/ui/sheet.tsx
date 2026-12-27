@@ -27,13 +27,13 @@ export function Sheet({
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/40 backdrop-blur-[1px]" />
+        <D.Overlay className="fixed inset-0 z-40 bg-black/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in backdrop-blur-[1px]" />
         <D.Content
           className={cn(
             "fixed inset-y-0 z-50 flex w-full flex-col bg-surface shadow-[var(--shadow-overlay)] focus:outline-none",
             side === "right"
-              ? "right-0 max-w-xl animate-enter-right border-l"
-              : "left-0 max-w-72 animate-enter-left border-r",
+              ? "right-0 max-w-xl border-l data-[state=closed]:animate-exit-right data-[state=open]:animate-enter-right"
+              : "left-0 max-w-72 border-r data-[state=closed]:animate-exit-left data-[state=open]:animate-enter-left",
             className,
           )}
         >

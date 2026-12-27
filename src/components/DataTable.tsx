@@ -7,6 +7,7 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { Paged } from "@/api/client";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
@@ -132,11 +133,12 @@ export function DataTable<T>({
               ))}
             {!showSkeleton &&
               !showError &&
-              table.getRowModel().rows.map((row) => (
+              table.getRowModel().rows.map((row, i) => (
                 <tr
                   key={row.id}
+                  style={{ "--row": i } as CSSProperties}
                   className={cn(
-                    "border-b transition-colors last:border-0 hover:bg-muted/40",
+                    "animate-row-in border-b transition-colors last:border-0 hover:bg-muted/40",
                     onRowClick &&
                       "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-offset-[-2px]",
                     isRowSelected?.(row.original) &&

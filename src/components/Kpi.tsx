@@ -60,7 +60,7 @@ export function Kpi({
       ) : (
         <p
           className={cn(
-            "mt-1 text-2xl font-semibold tracking-tight tabular-nums",
+            "mt-1 animate-fade-in text-2xl font-semibold tracking-tight tabular-nums",
             emphasis === "danger" && "text-danger",
           )}
         >
@@ -83,7 +83,7 @@ export function Kpi({
       <span className="sr-only">{link.label}</span>
       <ArrowRight
         aria-hidden
-        className="absolute top-4 right-4 size-3.5 text-subtle-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        className="absolute top-4 right-4 size-3.5 -translate-x-1 text-subtle-foreground opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
       />
     </Link>
   ) : (
