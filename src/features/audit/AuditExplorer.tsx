@@ -298,9 +298,12 @@ function AuditFilterForm({
         </Field>
       </div>
       {/* Os filtros por texto ficam recolhidos: a maioria das consultas usa só escopo, período e tipo. */}
-      <details className="group mt-3 border-t pt-3" open={activeText > 0}>
+      <details className="group mt-3 animate-disclosure border-t pt-3" open={activeText > 0}>
         <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded text-xs font-medium text-muted-foreground select-none hover:text-foreground">
-          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+          <ChevronRight
+            className="size-3.5 transition-transform duration-200 group-open:rotate-90"
+            aria-hidden
+          />
           Mais filtros
           {activeText > 0 && (
             <span className="rounded bg-accent px-1.5 text-[11px] text-accent-foreground tabular-nums">

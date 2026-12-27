@@ -163,7 +163,10 @@
   color: var(--color-foreground);
 }
 
-/* Entrada de painéis e toasts (desligada com prefers-reduced-motion, acima). */
+/*
+ * Movimento: curto (120 a 240 ms), só opacidade e deslocamentos de poucos pixels, sem quique. Entra
+ * com --ease-standard e sai mais rápido com --ease-exit. Com prefers-reduced-motion, nada se move (acima).
+ */
 @keyframes enter-from-right {
   from {
     transform: translateX(16px);
@@ -176,9 +179,39 @@
     opacity: 0;
   }
 }
+@keyframes exit-to-right {
+  to {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+@keyframes exit-to-left {
+  to {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
 @keyframes enter-up {
   from {
     transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes exit-down {
+  to {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.97);
     opacity: 0;
   }
 }
@@ -187,11 +220,40 @@
     opacity: 0;
   }
 }
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
 @theme {
-  --animate-enter-right: enter-from-right 180ms var(--ease-standard);
-  --animate-enter-left: enter-from-left 180ms var(--ease-standard);
-  --animate-enter-up: enter-up 160ms var(--ease-standard);
-  --animate-fade-in: fade-in 150ms ease-out;
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-enter-right: enter-from-right 200ms var(--ease-standard);
+  --animate-enter-left: enter-from-left 200ms var(--ease-standard);
+  --animate-exit-right: exit-to-right 150ms var(--ease-exit) forwards;
+  --animate-exit-left: exit-to-left 150ms var(--ease-exit) forwards;
+  --animate-enter-up: enter-up 180ms var(--ease-standard);
+  --animate-exit-down: exit-down 140ms var(--ease-exit) forwards;
+  --animate-page-in: page-in 220ms var(--ease-standard);
+  --animate-pop-in: pop-in 120ms var(--ease-standard);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-fade-out: fade-out 140ms var(--ease-exit) forwards;
+  --animate-grow-x: grow-x 600ms var(--ease-standard);
+}
+/* Linhas de tabela entram em cascata curta: o atraso vem de --row (índice), com teto de 120 ms. */
+@utility animate-row-in {
+  animation: fade-in 200ms ease-out backwards;
+  animation-delay: min(calc(var(--row, 0) * 20ms), 120ms);
+}
+/* Conteúdo de um <details> aberto (filtros extras, "Ver como tabela"). */
+@utility animate-disclosure {
+  & > :not(summary) {
+    animation: page-in 180ms var(--ease-standard);
+  }
 }
 @keyframes table-progress {
   from {

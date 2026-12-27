@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { MetricCount } from "@/api/reporting";
 import { EmptyState } from "./states";
 import { formatNumber } from "@/lib/format";
@@ -40,6 +40,23 @@ const tooltipProps = {
 } as const;
 
 type Format = (n: number) => string;
+
+/** Movimento reduzido no sistema: o Recharts anima em JS, então a regra do CSS não o alcança. */
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const subscribeMotion = (onChange: () => void) => {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia(REDUCED_MOTION);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+const reducedMotion = () =>
+  typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(REDUCED_MOTION).matches;
+
+/** Entrada curta dos gráficos (e na troca de dados, como 7 → 30 dias); nada com movimento reduzido. */
+function useChartMotion() {
+  const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
+  return { isAnimationActive: !reduced, animationDuration: 550, animationEasing: "ease-out" } as const;
+}
 
 /** Largura do contêiner, para os rótulos das barras não espremerem o gráfico em telas estreitas. */
 function useWidth<T extends HTMLElement>() {
@@ -70,7 +87,7 @@ function TableView({
   formatKey?: (k: string) => string;
 }) {
   return (
-    <details className="mt-2 text-xs">
+    <details className="mt-2 animate-disclosure text-xs">
       <summary className="cursor-pointer text-muted-foreground select-none">Ver como tabela</summary>
       <table className="mt-2 w-full">
         <thead className="text-muted-foreground">
@@ -110,6 +127,7 @@ export function TimeSeriesChart({
   valueLabel?: string;
   height?: number;
 }) {
+  const motion = useChartMotion();
   if (data.length === 0 || data.every((d) => d.count === 0))
     return <EmptyState message="Sem dados no período." />;
   const sorted = [...data].sort((a, b) => a.key.localeCompare(b.key));
@@ -151,7 +169,7 @@ export function TimeSeriesChart({
               fillOpacity={0.14}
               activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--color-surface)" }}
               dot={sorted.length <= 1 ? { r: 4 } : false}
-              isAnimationActive={false}
+              {...motion}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -194,6 +212,7 @@ export function CountBarChart({
   categoryWidth?: number;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  const motion = useChartMotion();
   if (data.length === 0) return <EmptyState message="Sem dados no período." />;
   const sorted = order === "desc" ? [...data].sort((a, b) => b.count - a.count) : data;
   const shown = maxItems ? sorted.slice(0, maxItems) : sorted;
@@ -229,7 +248,7 @@ export function CountBarChart({
               fill={SERIES[0]}
               radius={[0, 4, 4, 0]}
               maxBarSize={20}
-              isAnimationActive={false}
+              {...motion}
               label={{
                 position: "right",
                 fontSize: 11,
@@ -265,6 +284,7 @@ export function ShareChart({
   keyLabel?: string;
   colorOrder?: readonly string[];
 }) {
+  const motion = useChartMotion();
   const nonZero = data.filter((d) => d.count > 0);
   if (nonZero.length === 0) return <EmptyState message="Sem dados no período." />;
   const sorted = colorOrder
@@ -294,7 +314,7 @@ export function ShareChart({
               paddingAngle={1}
               stroke="var(--color-surface)"
               strokeWidth={2}
-              isAnimationActive={false}
+              {...motion}
             >
               {slices.map((d, i) => (
                 <Cell key={d.key} fill={colorOf(d.key, i)} />

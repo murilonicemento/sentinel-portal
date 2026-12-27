@@ -27,7 +27,7 @@ export function Segmented<T extends string | number>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-7 cursor-pointer rounded-[5px] px-3 text-xs font-medium whitespace-nowrap transition-colors",
+            "h-7 cursor-pointer rounded-[5px] px-3 text-xs font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
             o.value === value
               ? "bg-surface text-foreground shadow-xs ring-1 ring-border"
               : "text-muted-foreground hover:text-foreground",

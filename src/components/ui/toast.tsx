@@ -12,7 +12,12 @@ interface ToastItem {
   tone: ToastTone;
   title: string;
   description?: string;
+  /** Saindo: fica na tela o tempo da animação de saída e então some. */
+  leaving?: boolean;
 }
+
+/** Duração de --animate-exit-down. */
+const EXIT_MS = 140;
 
 let items: ToastItem[] = [];
 let nextId = 1;
@@ -20,8 +25,13 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 export function dismissToast(id: number) {
-  items = items.filter((t) => t.id !== id);
+  if (!items.some((t) => t.id === id && !t.leaving)) return;
+  items = items.map((t) => (t.id === id ? { ...t, leaving: true } : t));
   emit();
+  setTimeout(() => {
+    items = items.filter((t) => t.id !== id);
+    emit();
+  }, EXIT_MS);
 }
 
 export function toast(
@@ -65,7 +75,10 @@ export function Toaster() {
           <div
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex w-full max-w-sm animate-enter-up items-start gap-3 rounded-lg border bg-surface p-3 text-sm shadow-[var(--shadow-overlay)]"
+            className={cn(
+              "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface p-3 text-sm shadow-[var(--shadow-overlay)]",
+              t.leaving ? "animate-exit-down" : "animate-enter-up",
+            )}
           >
             <Icon className={cn("mt-0.5 size-4 shrink-0", ICON_CLASS[t.tone])} aria-hidden />
             <div className="min-w-0 flex-1">

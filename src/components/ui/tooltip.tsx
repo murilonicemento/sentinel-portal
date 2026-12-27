@@ -26,7 +26,7 @@ export function Tooltip({
           side={side}
           sideOffset={6}
           className={cn(
-            "z-50 max-w-sm animate-fade-in rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-[var(--shadow-overlay)]",
+            "z-50 max-w-sm origin-(--radix-tooltip-content-transform-origin) animate-pop-in rounded-md data-[state=closed]:animate-fade-out bg-foreground px-2 py-1 text-xs text-background shadow-[var(--shadow-overlay)]",
             mono && "font-mono break-all",
             contentClassName,
           )}

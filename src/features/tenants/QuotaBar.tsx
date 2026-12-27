@@ -44,7 +44,13 @@ export function QuotaBar({
         aria-valuetext={`${formatPercent(quota.percentage)} (${formatNumber(quota.used)} de ${formatNumber(quota.limit)})`}
         className="h-2 overflow-hidden rounded-full bg-muted"
       >
-        <div className={cn("h-full rounded-full", color)} style={{ width: `${pct}%` }} />
+        <div
+          className={cn(
+            "h-full origin-left animate-grow-x rounded-full transition-[width] duration-500 ease-(--ease-standard)",
+            color,
+          )}
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <p className="flex justify-between text-xs text-muted-foreground tabular-nums">
         <span>

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
 import { ExternalLink, Globe, Lock, LogOut, Menu, ShieldAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -21,6 +21,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const username = auth.user?.profile.preferred_username ?? auth.user?.profile.sub ?? "";
   const extraRoles = writeRoles(decodeAccessToken(auth.user?.access_token));
+  // Troca de página: a nova entra com um fade curto. Só o caminho conta (mudar filtros não anima), e o
+  // já resolvido: a página antiga não remonta enquanto a nova carrega.
+  const pathname = useRouterState({
+    select: (s) => (s.resolvedLocation ?? s.location).pathname,
+  });
 
   return (
     <div className="flex min-h-full">
@@ -117,7 +122,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="conteudo"
           className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 md:px-6 lg:px-8 lg:py-8"
         >
-          {children}
+          <div key={pathname} className="animate-page-in">
+            {children}
+          </div>
         </main>
       </div>
     </div>
